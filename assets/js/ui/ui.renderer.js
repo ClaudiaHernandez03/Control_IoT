@@ -99,14 +99,34 @@ export class UiRenderer {
     this.elBtnStartGuest = document.getElementById('btn-start-guest-session');
     this.elBtnEndGuest = document.getElementById('btn-end-guest-session');
     this.elAdminAuditTbody = document.getElementById('admin-audit-tbody');
+
+    // Gemelo Digital 3D (Práctica 5.4)
+    this.elTwinMiniBadge = document.getElementById('twin-mini-mode-badge');
+    this.elTwinFullBadge = document.getElementById('twin-mode-badge');
+    this.elTwinSafetyMsg = document.getElementById('twin-safety-message');
+    this.elTwinTelCmd = document.getElementById('twin-tel-cmd');
+    this.elTwinTelTurret = document.getElementById('twin-tel-turret');
+    this.elTwinTelBoom = document.getElementById('twin-tel-boom');
+    this.elTwinTelStick = document.getElementById('twin-tel-stick');
+    this.elTwinTelBucket = document.getElementById('twin-tel-bucket');
+    this.elTwinTelPos = document.getElementById('twin-tel-pos');
+    this.elTwinTelLights = document.getElementById('twin-tel-lights');
+    this.elTwinTelSpeed = document.getElementById('twin-tel-speed');
+    this.elTwinTelFps = document.getElementById('twin-tel-fps');
+    this.elTwinTelStage = document.getElementById('twin-tel-stage');
+    this.elTwinEventLog = document.getElementById('twin-event-log');
+    this.elBtnToggleReal = document.getElementById('btn-toggle-real-mode');
+    this.elRealModeLabel = document.getElementById('real-mode-btn-label');
+    this.elInputArbitratorStatus = document.getElementById('input-arbitrator-status');
+    this.elBtnConfirmVoice = document.getElementById('btn-confirm-voice');
   }
 
   /**
-   * Cambia la pestaña/ventana activa (`control`, `monitoreo`, `administracion`) sin recargar la página.
-   * @param {'control'|'monitoreo'|'administracion'} viewName
+   * Cambia la pestaña/ventana activa (`control`, `gemelo`, `monitoreo`, `administracion`) sin recargar la página.
+   * @param {'control'|'gemelo'|'monitoreo'|'administracion'} viewName
    */
   switchActiveView(viewName) {
-    const views = ['control', 'monitoreo', 'administracion'];
+    const views = ['control', 'gemelo', 'monitoreo', 'administracion'];
     for (const v of views) {
       const panel = document.getElementById(`view-${v}`);
       const tabBtn = document.querySelector(`[data-nav-view="${v}"]`);
@@ -518,7 +538,7 @@ export class UiRenderer {
       tdCode.appendChild(codeBadge);
 
       const tdOrigin = document.createElement('td');
-      tdOrigin.className = 'text-secondary small font-monospace';
+      tdOrigin.className = 'text-secondary small font-monospace d-none d-md-table-cell';
       tdOrigin.textContent = safeString(item.origen, 'API');
 
       const tdDate = document.createElement('td');
@@ -572,13 +592,104 @@ export class UiRenderer {
 
     if (this.elAdminUnitsTitle) {
       this.elAdminUnitsTitle.textContent =
-        role === ROLES.USUARIO ? 'Mis Vehículos Asignados' : 'Unidades Físicas en Inventario (Amazon RDS)';
+        role === ROLES.USUARIO
+          ? 'Mis Vehículos Asignados (Aislamiento BOLA/IDOR)'
+          : role === ROLES.INVITADO
+          ? 'Catálogo Público en Sala de Exhibición'
+          : 'Unidades Físicas en Inventario (Amazon RDS)';
     }
 
     // Mostrar/ocultar paneles exclusivos de Administrador
     document.querySelectorAll('[data-admin-only="true"]').forEach((el) => {
       el.hidden = role !== ROLES.ADMIN;
     });
+
+    // Selector de Cuenta de Comprador (solo visible en rol USUARIO)
+    const buyerSelectEl = document.getElementById('admin-buyer-account-select');
+    if (buyerSelectEl) {
+      buyerSelectEl.hidden = role !== ROLES.USUARIO;
+      const buyerClients = (adminSnapshot.clients || []).filter((c) => c.rol === 'USUARIO');
+      if (buyerClients.length > 0) {
+        this.populateSelectIfChanged(
+          buyerSelectEl,
+          buyerClients.map((c) => ({
+            value: String(c.id_cliente),
+            label: `#${c.id_cliente} · ${c.nombre.split(' (')[0]}`
+          })),
+          String(adminSnapshot.currentBuyerId || '101')
+        );
+      }
+    }
+
+    // Switch de Consentimiento de Soporte Técnico (visible en ADMIN y USUARIO propietario)
+    const supportSwitchEl = document.getElementById('admin-support-consent-switch');
+    if (supportSwitchEl) {
+      supportSwitchEl.checked = Boolean(adminSnapshot.adminSupportConsent);
+      if (supportSwitchEl.parentElement) {
+        supportSwitchEl.parentElement.hidden =
+          role === ROLES.INVITADO || (role === ROLES.USUARIO && !adminSnapshot.isCurrentBuyerOwner);
+      }
+    }
+
+    // Restringir sub-pestañas de Administración según los permisos reales del rol activo
+    const allowedSubviews = adminSnapshot.permissions?.allowedSubviews || [
+      'unidades',
+      'demos',
+      'exhibicion',
+      'auditoria'
+    ];
+    let activeSubtabAllowed = false;
+    document.querySelectorAll('[data-admin-subview]').forEach((btn) => {
+      const target = btn.getAttribute('data-admin-subview');
+      const isAllowed = allowedSubviews.includes(target);
+      btn.hidden = !isAllowed;
+      btn.disabled = !isAllowed;
+      if (target === 'unidades') {
+        btn.innerHTML =
+          role === ROLES.USUARIO
+            ? '<i class="bi bi-truck-flatbed me-1"></i>Mis Vehículos'
+            : role === ROLES.INVITADO
+            ? '<i class="bi bi-eye me-1"></i>Catálogo Público'
+            : '<i class="bi bi-truck-flatbed me-1"></i>Unidades y Clientes';
+      }
+      if (btn.classList.contains('active') && isAllowed) {
+        activeSubtabAllowed = true;
+      }
+    });
+
+    // Si la sub-pestaña actual quedó prohibida para el rol seleccionado, cambiar a la primera permitida
+    if (!activeSubtabAllowed && allowedSubviews.length > 0) {
+      const fallbackSub = allowedSubviews[0];
+      const subviews = {
+        unidades: document.getElementById('admin-subview-unidades'),
+        demos: document.getElementById('admin-subview-demos'),
+        exhibicion: document.getElementById('admin-subview-exhibicion'),
+        auditoria: document.getElementById('admin-subview-auditoria')
+      };
+      document.querySelectorAll('[data-admin-subview]').forEach((b) => {
+        b.classList.toggle('active', b.getAttribute('data-admin-subview') === fallbackSub);
+      });
+      Object.entries(subviews).forEach(([key, panel]) => {
+        if (!panel) return;
+        const isMatch = key === fallbackSub;
+        panel.hidden = !isMatch;
+        panel.classList.toggle('active-subview', isMatch);
+      });
+    }
+
+    // Bloquear formularios del Editor DEMO si el rol/comprador no es propietario de la unidad (BOLA/IDOR)
+    const canEditDemos = Boolean(adminSnapshot.permissions?.canEditDemos);
+    ['form-admin-add-demo-step', 'form-admin-new-demo'].forEach((formId) => {
+      const formEl = document.getElementById(formId);
+      if (formEl) {
+        formEl.querySelectorAll('input, select, button').forEach((ctrl) => {
+          ctrl.disabled = !canEditDemos;
+        });
+      }
+    });
+
+    // Reflejar permisos visualmente en los botones de la ventana Control
+    this.applyControlRoleRestrictions(adminSnapshot);
 
     // Métricas del Dashboard
     if (this.elMetricModels) this.elMetricModels.textContent = String(adminSnapshot.metrics.totalModels);
@@ -613,7 +724,7 @@ export class UiRenderer {
           tdModel.textContent = safeString(u.modelo);
 
           const tdMcu = document.createElement('td');
-          tdMcu.className = 'small text-secondary';
+          tdMcu.className = 'small text-secondary d-none d-sm-table-cell';
           tdMcu.textContent = safeString(u.microcontrolador);
 
           const tdStatus = document.createElement('td');
@@ -647,7 +758,7 @@ export class UiRenderer {
         tdName.textContent = m.nombre;
 
         const tdMcu = document.createElement('td');
-        tdMcu.className = 'small text-secondary';
+        tdMcu.className = 'small text-secondary d-none d-sm-table-cell';
         tdMcu.textContent = m.microcontrolador;
 
         const tdCap = document.createElement('td');
@@ -748,7 +859,7 @@ export class UiRenderer {
           btnDel.type = 'button';
           btnDel.className = 'btn btn-sm btn-outline-danger py-0 px-2';
           btnDel.textContent = 'Quitar';
-          btnDel.disabled = role === ROLES.INVITADO;
+          btnDel.disabled = !canEditDemos;
           btnDel.setAttribute('data-delete-demo-step', String(step.id_demo_movimiento));
           tdAct.appendChild(btnDel);
 
@@ -798,7 +909,7 @@ export class UiRenderer {
         tdAction.textContent = log.action;
 
         const tdRes = document.createElement('td');
-        tdRes.className = 'small text-secondary';
+        tdRes.className = 'small text-secondary d-none d-sm-table-cell';
         tdRes.textContent = log.resource;
 
         const tdOut = document.createElement('td');
@@ -810,6 +921,58 @@ export class UiRenderer {
         tr.append(tdTime, tdActor, tdAction, tdRes, tdOut);
         this.elAdminAuditTbody.appendChild(tr);
       }
+    }
+  }
+
+  /**
+   * Refleja visualmente en la ventana `Control` las restricciones RBAC/BOLA del rol activo:
+   * - `INVITADO`: Solo Orugas (#9,#11,#2,#4), Luz (#8) y DETENER (#0) permitidos cuando su sesión de 60s está activa;
+   *   Brazo/Torre (#1,#3,#10,#12), Velocidad (#5), Sonido (#6) y DEMO quedan bloqueados visualmente (403).
+   * - `USUARIO` sin propiedad (ej. Comprador #102 sobre Unidad #1): Bloqueo BOLA/IDOR (403).
+   * - `ADMIN` sin consentimiento de soporte sobre unidad vendida: Bloqueo de operación (403).
+   */
+  applyControlRoleRestrictions(adminSnapshot) {
+    if (!adminSnapshot || typeof document === 'undefined') return;
+    const role = adminSnapshot.currentRole;
+    const isOwner = Boolean(adminSnapshot.isCurrentBuyerOwner);
+    const supportOk = Boolean(adminSnapshot.adminSupportConsent);
+    const guest = adminSnapshot.guestSession || {};
+    const allowedGuestCodes = guest.allowedCodes || [9, 11, 2, 4, 8];
+
+    document.querySelectorAll('[data-command-code]').forEach((btn) => {
+      const code = Number(btn.getAttribute('data-command-code'));
+      let restricted = false;
+
+      if (role === ROLES.ADMIN && !supportOk) {
+        restricted = true;
+      } else if (role === ROLES.USUARIO && !isOwner) {
+        restricted = true;
+      } else if (role === ROLES.INVITADO) {
+        restricted = !guest.active || !allowedGuestCodes.includes(code);
+      }
+
+      btn.style.opacity = restricted ? '0.38' : '1';
+      btn.style.filter = restricted ? 'grayscale(0.65)' : 'none';
+    });
+
+    const rightZone = document.getElementById('right-joystick-zone');
+    const leftZone = document.getElementById('left-joystick-zone');
+    const demoRunBtn = document.getElementById('btn-func-demo');
+
+    const fullRestricted =
+      (role === ROLES.ADMIN && !supportOk) ||
+      (role === ROLES.USUARIO && !isOwner) ||
+      (role === ROLES.INVITADO && !guest.active);
+
+    if (leftZone) {
+      leftZone.style.opacity = fullRestricted ? '0.45' : '1';
+    }
+    if (rightZone) {
+      rightZone.style.opacity = fullRestricted || role === ROLES.INVITADO ? '0.38' : '1';
+    }
+    if (demoRunBtn) {
+      const demoRestricted = fullRestricted || role === ROLES.INVITADO;
+      demoRunBtn.style.opacity = demoRestricted ? '0.38' : '1';
     }
   }
 
@@ -893,6 +1056,128 @@ export class UiRenderer {
 
     while (this.elWsEventsFeed.children.length > 8) {
       this.elWsEventsFeed.lastElementChild.remove();
+    }
+  }
+
+  /**
+   * Actualiza los indicadores HUD y telemetría cinemática del Gemelo Digital 3D.
+   * @param {object} snapshot
+   */
+  renderDigitalTwinTelemetry(snapshot) {
+    if (!snapshot) return;
+
+    const modeMap = {
+      REAL: { label: 'MODO REAL', cls: 'twin-mode-real' },
+      DEMO: { label: 'MODO DEMO', cls: 'twin-mode-demo' },
+      STOP: { label: 'PARO EMERGENCIA', cls: 'twin-mode-stop' }
+    };
+    const modeInfo = modeMap[snapshot.mode] || modeMap.REAL;
+
+    [this.elTwinMiniBadge, this.elTwinFullBadge].forEach((badge) => {
+      if (!badge) return;
+      badge.textContent = modeInfo.label;
+      badge.classList.remove('twin-mode-real', 'twin-mode-demo', 'twin-mode-stop');
+      badge.classList.add(modeInfo.cls);
+    });
+
+    if (this.elTwinSafetyMsg) {
+      this.elTwinSafetyMsg.textContent = safeString(snapshot.safetyMessage, 'Operación nominal');
+    }
+    if (this.elTwinTelCmd) {
+      this.elTwinTelCmd.textContent = safeString(snapshot.lastCommandName, 'En espera');
+    }
+    if (this.elTwinTelTurret) {
+      this.elTwinTelTurret.textContent = `${snapshot.turretDeg ?? 0}°`;
+    }
+    if (this.elTwinTelBoom) {
+      this.elTwinTelBoom.textContent = `${snapshot.boomDeg ?? 0}°`;
+    }
+    if (this.elTwinTelStick) {
+      this.elTwinTelStick.textContent = `${snapshot.stickDeg ?? 0}°`;
+    }
+    if (this.elTwinTelBucket) {
+      this.elTwinTelBucket.textContent = `${snapshot.bucketDeg ?? 0}°`;
+    }
+    if (this.elTwinTelPos) {
+      this.elTwinTelPos.textContent = `${Number(snapshot.posX ?? 0).toFixed(2)}, ${Number(snapshot.posZ ?? 0).toFixed(2)}`;
+    }
+    if (this.elTwinTelLights) {
+      this.elTwinTelLights.textContent = snapshot.lightsOn ? 'Encendidas' : 'Apagadas';
+    }
+    if (this.elTwinTelSpeed) {
+      const sp = Number(snapshot.speedLevel ?? 1);
+      this.elTwinTelSpeed.textContent = sp > 1.2 ? '1.6x (Alta)' : sp < 0.8 ? '0.6x (Precisión)' : '1.0x (Normal)';
+    }
+    if (this.elTwinTelFps) {
+      const lat = snapshot.lastLatencyMs !== null && snapshot.lastLatencyMs !== undefined
+        ? `${snapshot.lastLatencyMs} ms`
+        : '— ms';
+      this.elTwinTelFps.textContent = `${snapshot.fps ?? 0} FPS · ${lat}`;
+    }
+    if (this.elTwinTelStage) {
+      this.elTwinTelStage.textContent = `${safeString(snapshot.commandStage, 'EN ESPERA')} · ${safeString(snapshot.poseLabel, 'Pose estimada')}`;
+    }
+    if (this.elBtnToggleReal && this.elRealModeLabel) {
+      const armed = Boolean(snapshot.realArmed);
+      this.elBtnToggleReal.classList.toggle('btn-outline-warning', !armed);
+      this.elBtnToggleReal.classList.toggle('btn-danger', armed);
+      this.elRealModeLabel.textContent = armed
+        ? 'MODO REAL ARMADO · Clic para Desarmar (DEMO)'
+        : 'DEMO Local (Seguro) · Clic para Armar REAL';
+    }
+  }
+
+  /**
+   * Actualiza la barra de modalidades de entrada (Joystick, Giroscopio, Voz, Gestos).
+   * @param {object} status
+   */
+  renderInputArbitratorStatus(status) {
+    if (!status) return;
+    document.querySelectorAll('[data-input-source]').forEach((btn) => {
+      const src = btn.getAttribute('data-input-source');
+      const isActive = src === status.activeSource;
+      btn.classList.toggle('active', isActive);
+      btn.classList.toggle('btn-purple-primary', isActive);
+      btn.classList.toggle('btn-outline-light', !isActive);
+    });
+
+    if (this.elInputArbitratorStatus) {
+      this.elInputArbitratorStatus.hidden = !status.message;
+      this.elInputArbitratorStatus.textContent = safeString(status.message, '');
+    }
+    if (this.elBtnConfirmVoice) {
+      this.elBtnConfirmVoice.hidden = !status.pendingVoiceCommand;
+      if (status.pendingVoiceCommand) {
+        this.elBtnConfirmVoice.textContent = `Confirmar voz: ${status.pendingVoiceCommand.label}`;
+      }
+    }
+  }
+
+  /**
+   * Agrega un registro al historial de eventos en vivo del Gemelo Digital.
+   * @param {string} message
+   * @param {'info'|'demo'|'warn'|'danger'} [level='info']
+   */
+  appendTwinEventLog(message, level = 'info') {
+    if (!this.elTwinEventLog) return;
+    if (
+      this.elTwinEventLog.children.length === 1 &&
+      this.elTwinEventLog.firstElementChild?.classList.contains('text-secondary')
+    ) {
+      this.elTwinEventLog.innerHTML = '';
+    }
+
+    const li = document.createElement('li');
+    if (level === 'danger') li.classList.add('twin-log-danger');
+    else if (level === 'demo') li.classList.add('twin-log-demo');
+    else if (level === 'warn') li.classList.add('twin-log-warn');
+
+    const time = new Date().toLocaleTimeString('es-MX', { hour12: false });
+    li.textContent = `[${time}] ${safeString(message, '')}`;
+    this.elTwinEventLog.prepend(li);
+
+    while (this.elTwinEventLog.children.length > 14) {
+      this.elTwinEventLog.lastElementChild.remove();
     }
   }
 }

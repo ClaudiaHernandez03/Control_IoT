@@ -16,16 +16,16 @@
  */
 
 import assert from 'node:assert/strict';
-import { APP_CONFIG, buildApiUrl, buildWsUrl } from '../js/config/api.config.js';
+import { APP_CONFIG, buildApiUrl, buildWsUrl } from '../assets/js/config/api.config.js';
 import {
   evaluateRdsVerification,
   toPositiveInteger,
   validateHealthResponse
-} from '../js/utils/validators.js';
-import { CommandDispatcher } from '../js/controllers/command.dispatcher.js';
-import { DemoController } from '../js/controllers/demo.controller.js';
-import { MonitoringController } from '../js/controllers/monitoring.controller.js';
-import { AdminController, ROLES } from '../js/controllers/admin.controller.js';
+} from '../assets/js/utils/validators.js';
+import { CommandDispatcher } from '../assets/js/controllers/command.dispatcher.js';
+import { DemoController } from '../assets/js/controllers/demo.controller.js';
+import { MonitoringController } from '../assets/js/controllers/monitoring.controller.js';
+import { AdminController, ROLES } from '../assets/js/controllers/admin.controller.js';
 
 console.log('===================================================================');
 console.log(' INICIANDO SUITE DE PRUEBAS PASIVAS Y SIMULACIONES (PRÁCTICA 4.1)');

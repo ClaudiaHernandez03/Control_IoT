@@ -19,6 +19,8 @@ import { DemoController } from './controllers/demo.controller.js';
 import { MonitoringController } from './controllers/monitoring.controller.js';
 import { AdminController } from './controllers/admin.controller.js';
 import { UiRenderer } from './ui/ui.renderer.js';
+import { DigitalTwinController } from './twin/digital.twin.controller.js';
+import { InputArbitrator } from './controllers/input.arbitrator.js';
 
 class ExcavatorControlApp {
   constructor() {
@@ -29,7 +31,14 @@ class ExcavatorControlApp {
     // 1. Monitor de Conectividad de 3 Indicadores (WSS, AWS API, Amazon RDS)
     this.connectivityMonitor = new ConnectivityMonitor({
       apiService: iotApiService,
-      onUpdate: (snapshot) => this.ui.renderConnectivity(snapshot)
+      onUpdate: (snapshot) => {
+        this.ui.renderConnectivity(snapshot);
+        if (this.digitalTwin) {
+          this.digitalTwin.setConnectivityStatus({
+            apiAvailable: snapshot?.api?.status === 'AVAILABLE'
+          });
+        }
+      }
     });
 
     // 2. Controlador de Monitoreo en Tiempo Real (Práctica 4.2)
@@ -90,12 +99,26 @@ class ExcavatorControlApp {
       authorizeCommand: (vehicleId, code) => this.adminController.authorizeVehicleOperation(vehicleId, code)
     });
 
+    const joystickDispatcherAdapter = {
+      handleJoystickTransition: async (targetCode, reason, joystickId) => {
+        if (!this.digitalTwin.isRealModeArmed()) {
+          if (targetCode === null) {
+            this.digitalTwin.triggerEmergencyStop('JOYSTICK_RELEASE (DEMO)');
+          } else {
+            this.digitalTwin.applyLocalDemoCommand(targetCode, `Joystick ${joystickId}`);
+          }
+          return;
+        }
+        return this.commandDispatcher.handleJoystickTransition(targetCode, reason, joystickId);
+      }
+    };
+
     // 6A. Joystick Izquierdo: Tracción / Orugas (Códigos 9, 11, 2, 4)
     this.joystickController = new JoystickController({
       baseElement: document.getElementById('joystick-base'),
       stickElement: document.getElementById('joystick-stick'),
       directionLabelElement: document.getElementById('joystick-direction-label'),
-      dispatcher: this.commandDispatcher,
+      dispatcher: joystickDispatcherAdapter,
       joystickId: 'LEFT'
     });
 
@@ -104,16 +127,38 @@ class ExcavatorControlApp {
       baseElement: document.getElementById('joystick-right-base'),
       stickElement: document.getElementById('joystick-right-stick'),
       directionLabelElement: document.getElementById('joystick-right-direction-label'),
-      dispatcher: this.commandDispatcher,
+      dispatcher: joystickDispatcherAdapter,
       directionMap: RIGHT_ARM_DIRECTION_MAP,
       joystickId: 'RIGHT'
     });
 
-    // 7. Cliente WebSocket único y compartido por CONTROL, MONITOREO y ADMINISTRACIÓN
+    // 7. Gemelo Digital 3D (Práctica 5.4)
+    this.digitalTwin = new DigitalTwinController({
+      vehicleId: APP_CONFIG.VEHICLE_ID,
+      onTelemetryUpdate: (snapshot) => this.ui.renderDigitalTwinTelemetry(snapshot),
+      onStatusLog: (msg, level) => this.ui.appendTwinEventLog(msg, level)
+    });
+
+    // 7B. Árbitro de las 4 Modalidades de Entrada (Joystick, Giroscopio, Voz, Gestos)
+    this.inputArbitrator = new InputArbitrator({
+      onCommand: (code, source, label) => this.dispatchControlAction(code, source, label),
+      onStop: (reason) => {
+        this.digitalTwin.triggerEmergencyStop(reason);
+        if (this.digitalTwin.isRealModeArmed()) {
+          this.commandDispatcher.executeStop({ source: 'STOP_BUTTON', reason });
+        }
+      },
+      onStatusChange: (status) => this.ui.renderInputArbitratorStatus(status)
+    });
+
+    // 8. Cliente WebSocket único y compartido por CONTROL, GEMELO 3D, MONITOREO y ADMINISTRACIÓN
     this.wsClient = new VehicleWsClient({
       vehicleId: APP_CONFIG.VEHICLE_ID,
       onStateChange: (wsState, meta) => {
         this.connectivityMonitor.updateWsState(wsState, meta);
+        this.digitalTwin.setConnectivityStatus({
+          wsConnected: wsState === WS_CONNECTION_STATES.ONLINE
+        });
         if (wsState === WS_CONNECTION_STATES.DISCONNECTED) {
           this.wasWsDisconnected = true;
         } else if (wsState === WS_CONNECTION_STATES.ONLINE && this.wasWsDisconnected) {
@@ -131,6 +176,10 @@ class ExcavatorControlApp {
     this.bindUiEvents();
     this.joystickController.init();
     this.rightJoystickController.init();
+    this.digitalTwin.init({
+      miniSlotId: 'twin-mini-slot',
+      fullSlotId: 'twin-full-slot'
+    });
 
     this.connectivityMonitor.startMonitoring();
     this.wsClient.connect();
@@ -240,7 +289,11 @@ class ExcavatorControlApp {
         this.activeView = targetView;
         this.ui.switchActiveView(targetView);
 
-        if (targetView === 'monitoreo') {
+        if (targetView === 'gemelo') {
+          this.digitalTwin.mountToSlot('full');
+        } else if (targetView === 'control') {
+          this.digitalTwin.mountToSlot('mini');
+        } else if (targetView === 'monitoreo') {
           this.monitoringController.loadInitialMonitoring({ silent: true });
         } else if (targetView === 'administracion') {
           this.adminController.loadAdminData();
@@ -248,12 +301,79 @@ class ExcavatorControlApp {
       });
     });
 
-    // 2. Botones de comando del catálogo en CONTROL
+    // 1B. Controles del Gemelo Digital 3D (Expandir, Cámaras, Paro de Emergencia)
+    const btnExpandTwin = document.getElementById('btn-expand-twin');
+    if (btnExpandTwin) {
+      btnExpandTwin.addEventListener('click', (event) => {
+        event.preventDefault();
+        this.activeView = 'gemelo';
+        this.ui.switchActiveView('gemelo');
+        this.digitalTwin.mountToSlot('full');
+      });
+    }
+
+    document.querySelectorAll('[data-twin-cam]').forEach((btn) => {
+      btn.addEventListener('click', (event) => {
+        event.preventDefault();
+        const preset = btn.getAttribute('data-twin-cam');
+        if (preset) this.digitalTwin.setCameraPreset(preset);
+      });
+    });
+
+    const btnTwinStop = document.getElementById('btn-twin-emergency-stop');
+    if (btnTwinStop) {
+      btnTwinStop.addEventListener('click', (event) => {
+        event.preventDefault();
+        this.joystickController?.resetToNeutral('STOP_BUTTON');
+        this.rightJoystickController?.resetToNeutral('STOP_BUTTON');
+        this.digitalTwin.triggerEmergencyStop('BOTÓN DETENER (GEMELO)');
+        if (this.digitalTwin.isRealModeArmed()) {
+          this.commandDispatcher.executeStop({ source: 'STOP_BUTTON' });
+        }
+      });
+    }
+
+    // 1C. Toggle de Seguridad DEMO Local (predeterminado) vs REAL Armado + Modalidades
+    const btnToggleReal = document.getElementById('btn-toggle-real-mode');
+    if (btnToggleReal) {
+      btnToggleReal.addEventListener('click', (event) => {
+        event.preventDefault();
+        const nextArm = !this.digitalTwin.isRealModeArmed();
+        const result = this.digitalTwin.setRealModeArmed(nextArm);
+        if (!result.ok) {
+          this.ui.renderOperationFeedback({
+            type: 'danger',
+            stage: 'ERROR',
+            title: 'Armado REAL bloqueado por seguridad',
+            message: result.reason
+          });
+        }
+      });
+    }
+
+    document.querySelectorAll('[data-input-source]').forEach((btn) => {
+      btn.addEventListener('click', async (event) => {
+        event.preventDefault();
+        const src = btn.getAttribute('data-input-source');
+        if (src) await this.inputArbitrator.switchSource(src);
+      });
+    });
+
+    const btnConfirmVoice = document.getElementById('btn-confirm-voice');
+    if (btnConfirmVoice) {
+      btnConfirmVoice.addEventListener('click', (event) => {
+        event.preventDefault();
+        this.inputArbitrator.confirmPendingVoice();
+      });
+    }
+
+    // 2. Botones de comando del catálogo en CONTROL (respeta DEMO local vs REAL armado)
     document.querySelectorAll('.manual-cmd-btn[data-command-code]').forEach((btn) => {
       btn.addEventListener('click', (event) => {
         event.preventDefault();
         const code = Number(btn.getAttribute('data-command-code'));
-        this.commandDispatcher.dispatchCommand(code, 'BUTTON');
+        const label = btn.getAttribute('aria-label') || btn.textContent?.trim() || `Cód. ${code}`;
+        this.dispatchControlAction(code, 'BUTTON', label);
       });
     });
 
@@ -268,6 +388,7 @@ class ExcavatorControlApp {
         if (this.rightJoystickController) {
           this.rightJoystickController.resetToNeutral('STOP_BUTTON');
         }
+        this.digitalTwin.triggerEmergencyStop('BOTÓN DETENER');
         this.commandDispatcher.executeStop({ source: 'STOP_BUTTON' });
       });
     }
@@ -285,7 +406,7 @@ class ExcavatorControlApp {
     if (btnStartDemo) {
       btnStartDemo.addEventListener('click', (event) => {
         event.preventDefault();
-        const auth = this.adminController.authorizeVehicleOperation(APP_CONFIG.VEHICLE_ID, null);
+        const auth = this.adminController.authorizeVehicleOperation(APP_CONFIG.VEHICLE_ID, 99);
         if (!auth.allowed) {
           this.ui.renderOperationFeedback({
             type: 'danger',
@@ -381,7 +502,25 @@ class ExcavatorControlApp {
       });
     }
 
-    // 6. Eventos de la Vista 4.3 ADMINISTRACIÓN
+    // 6. Eventos de la Vista 4.3 ADMINISTRACIÓN (Sub-pestañas sin deslizar + Roles)
+    document.querySelectorAll('[data-admin-subview]').forEach((subBtn) => {
+      subBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        const targetSub = subBtn.getAttribute('data-admin-subview');
+        document.querySelectorAll('[data-admin-subview]').forEach((b) => {
+          b.classList.toggle('active', b.getAttribute('data-admin-subview') === targetSub);
+        });
+        ['unidades', 'demos', 'exhibicion', 'auditoria'].forEach((subName) => {
+          const el = document.getElementById(`admin-subview-${subName}`);
+          if (el) {
+            const isMatch = subName === targetSub;
+            el.hidden = !isMatch;
+            el.classList.toggle('active-subview', isMatch);
+          }
+        });
+      });
+    });
+
     document.querySelectorAll('[data-role-btn]').forEach((btn) => {
       btn.addEventListener('click', () => {
         const nextRole = btn.getAttribute('data-role-btn');
@@ -526,6 +665,18 @@ class ExcavatorControlApp {
   }
 
   /**
+   * Centraliza el despacho entre modo DEMO local (predeterminado sin tráfico físico)
+   * y modo REAL armado (envío REST + actualización exclusiva por WSS).
+   */
+  dispatchControlAction(code, source = 'BUTTON', label = null) {
+    if (!this.digitalTwin.isRealModeArmed()) {
+      this.digitalTwin.applyLocalDemoCommand(code, label);
+      return;
+    }
+    this.commandDispatcher.dispatchCommand(code, source);
+  }
+
+  /**
    * Procesa los mensajes recibidos desde `wss://vehiculo-iot-api.duckdns.org/ws/vehiculos/1`
    * y los distribuye hacia CONTROL (4.1) y MONITOREO (4.2).
    * @param {object} wsEvent Evento JSON
@@ -533,6 +684,7 @@ class ExcavatorControlApp {
   handleIncomingWebSocketEvent(wsEvent) {
     this.ui.appendWsEventLog(wsEvent);
     this.monitoringController.handleWebSocketEvent(wsEvent);
+    this.digitalTwin.handleWebSocketEvent(wsEvent);
 
     if (wsEvent.tipo === 'estado_inicial') {
       const firstRecord = Array.isArray(wsEvent.estado) && wsEvent.estado[0] ? wsEvent.estado[0] : null;
