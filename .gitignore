@@ -1,0 +1,15 @@
+# System / OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Environment & Secrets
+.env
+.env.*
+*.pem
+*.key
+
+# Dependencies & Logs
+node_modules/
+npm-debug.log*
+*.log
