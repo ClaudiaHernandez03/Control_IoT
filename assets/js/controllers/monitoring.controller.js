@@ -376,6 +376,41 @@ export class MonitoringController {
     }
   }
 
+  /**
+   * Registra en Monitoreo un comando ejecutado en modo Local desde cualquiera de las 4 modalidades
+   * (Joystick, Sensores, Voz o Gestos) para que la vista Monitoreo refleje todos los modelos.
+   */
+  recordLocalCommand({ code, source = 'CONTROL', label = null } = {}) {
+    const dt = splitDateAndTime(new Date().toISOString());
+    const cmdText = String(label || (Number(code) === 0 ? 'Detener' : `Comando #${code}`));
+    const originText = `Local · ${source}`;
+
+    this.lastMovement = {
+      id_vehiculo: this.vehicleId,
+      vehiculo: this.vehicleName,
+      id_comando: code ?? '—',
+      comando: cmdText,
+      codigo: code ?? '—',
+      origen: originText,
+      fecha: dt.fecha,
+      hora: dt.hora,
+      stageLabel: 'Simulación Local registrada en Monitoreo',
+      isDemoEvent: true
+    };
+
+    const row = {
+      id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      vehiculo: this.vehicleName,
+      comando: cmdText,
+      codigo: code ?? '—',
+      origen: originText,
+      fecha: dt.fecha,
+      hora: dt.hora
+    };
+    this.historyRows = [row, ...(Array.isArray(this.historyRows) ? this.historyRows : [])].slice(0, 10);
+    this.emitState();
+  }
+
   getSnapshot() {
     return {
       vehicleId: this.vehicleId,

@@ -115,8 +115,11 @@ export class UiRenderer {
     this.elTwinTelFps = document.getElementById('twin-tel-fps');
     this.elTwinTelStage = document.getElementById('twin-tel-stage');
     this.elTwinEventLog = document.getElementById('twin-event-log');
-    this.elBtnToggleReal = document.getElementById('btn-toggle-real-mode');
-    this.elRealModeLabel = document.getElementById('real-mode-btn-label');
+    this.elBtnModeLocal = document.getElementById('btn-mode-local');
+    this.elBtnModeAws = document.getElementById('btn-mode-aws');
+    this.elVehicleHwPill = document.getElementById('vehicle-hw-pill');
+    this.elVehicleHwDot = document.getElementById('vehicle-hw-dot');
+    this.elVehicleHwText = document.getElementById('vehicle-hw-text');
     this.elInputArbitratorStatus = document.getElementById('input-arbitrator-status');
     this.elBtnConfirmVoice = document.getElementById('btn-confirm-voice');
   }
@@ -1200,13 +1203,38 @@ export class UiRenderer {
     if (this.elTwinTelStage) {
       this.elTwinTelStage.textContent = `${safeString(snapshot.commandStage, 'EN ESPERA')} · ${safeString(snapshot.poseLabel, 'Pose estimada')}`;
     }
-    if (this.elBtnToggleReal && this.elRealModeLabel) {
-      const armed = Boolean(snapshot.realArmed);
-      this.elBtnToggleReal.classList.toggle('btn-outline-warning', !armed);
-      this.elBtnToggleReal.classList.toggle('btn-danger', armed);
-      this.elRealModeLabel.textContent = armed
-        ? 'MODO REAL ARMADO · Clic para Desarmar (DEMO)'
-        : 'DEMO Local (Seguro) · Clic para Armar REAL';
+    const armed = Boolean(snapshot.realArmed);
+    if (this.elBtnModeLocal && this.elBtnModeAws) {
+      this.elBtnModeLocal.classList.toggle('text-white', !armed);
+      this.elBtnModeLocal.classList.toggle('text-secondary', armed);
+      this.elBtnModeLocal.style.background = !armed ? 'linear-gradient(135deg,#7c3aed,#9333ea)' : 'transparent';
+      this.elBtnModeLocal.style.borderColor = !armed ? 'rgba(192,132,252,0.55)' : 'transparent';
+
+      this.elBtnModeAws.classList.toggle('text-white', armed);
+      this.elBtnModeAws.classList.toggle('text-secondary', !armed);
+      this.elBtnModeAws.style.background = armed ? 'linear-gradient(135deg,#10b981,#059669)' : 'transparent';
+      this.elBtnModeAws.style.borderColor = armed ? 'rgba(52,211,153,0.55)' : 'transparent';
+    }
+    if (this.elVehicleHwPill && this.elVehicleHwDot && this.elVehicleHwText) {
+      if (armed && snapshot.wsOnline && snapshot.apiOnline) {
+        this.elVehicleHwText.textContent = 'RED AWS (ESP8266)';
+        this.elVehicleHwPill.style.borderColor = 'rgba(16,185,129,0.45)';
+        this.elVehicleHwPill.style.color = '#34d399';
+        this.elVehicleHwDot.style.background = '#10b981';
+        this.elVehicleHwDot.style.boxShadow = '0 0 8px #10b981';
+      } else if (!armed) {
+        this.elVehicleHwText.textContent = 'MODO LOCAL (SIN HW)';
+        this.elVehicleHwPill.style.borderColor = 'rgba(245,158,11,0.45)';
+        this.elVehicleHwPill.style.color = '#fbbf24';
+        this.elVehicleHwDot.style.background = '#f59e0b';
+        this.elVehicleHwDot.style.boxShadow = '0 0 8px #f59e0b';
+      } else {
+        this.elVehicleHwText.textContent = 'DESCONECTADO';
+        this.elVehicleHwPill.style.borderColor = 'rgba(239,68,68,0.45)';
+        this.elVehicleHwPill.style.color = '#f87171';
+        this.elVehicleHwDot.style.background = '#ef4444';
+        this.elVehicleHwDot.style.boxShadow = '0 0 8px #ef4444';
+      }
     }
   }
 

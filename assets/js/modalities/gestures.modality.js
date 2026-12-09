@@ -87,6 +87,9 @@ function interpretHand(lm, handRole) {
   }
 
   if (handRole === 'Left') {
+    if (f.thumb && !f.index && !f.middle && !f.ring && !f.pinky) {
+      return { code: 9, label: 'Velocidad', continuous: false };
+    }
     if (vec.nx < -0.35) return { code: 3, label: 'Girar izquierda', continuous: true };
     if (vec.nx > 0.35) return { code: 4, label: 'Girar derecha', continuous: true };
     if (f.index && !f.middle && !f.ring && !f.pinky) return { code: 1, label: 'Avanzar', continuous: true };
@@ -96,9 +99,12 @@ function interpretHand(lm, handRole) {
     return null;
   }
 
-  // Mano derecha: Brazo, Torre, Luz y Sonido
+  // Mano derecha: Brazo, Torre, Luz, Sonido y Demo
   if (pinchRatio < 0.28) return { code: 10, label: 'Luz', continuous: false };
   if (f.thumb && f.pinky && !f.middle && !f.ring) return { code: 11, label: 'Sonido', continuous: false };
+  if (f.thumb && !f.index && !f.middle && !f.ring && !f.pinky) {
+    return { code: 12, label: 'Demo', continuous: true };
+  }
   if (vec.nx < -0.32) return { code: 7, label: 'Torre izquierda', continuous: true };
   if (vec.nx > 0.32) return { code: 8, label: 'Torre derecha', continuous: true };
   if (f.index && !f.middle && !f.ring && !f.pinky) return { code: 5, label: 'Brazo arriba', continuous: true };

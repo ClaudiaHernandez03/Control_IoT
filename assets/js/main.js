@@ -20,9 +20,9 @@ import { MonitoringController } from './controllers/monitoring.controller.js';
 import { AdminController } from './controllers/admin.controller.js';
 import { UiRenderer } from './ui/ui.renderer.js';
 import { DigitalTwinController } from './twin/digital.twin.controller.js';
-import { InputArbitrator, INPUT_SOURCES } from './controllers/input.arbitrator.js?v=20261209-13';
-import { UnifiedVoiceModality } from './modalities/voice.alexa.modality.js?v=20261209-13';
-import { GesturesModality } from './modalities/gestures.modality.js?v=20261209-13';
+import { InputArbitrator, INPUT_SOURCES } from './controllers/input.arbitrator.js?v=20261209-14';
+import { UnifiedVoiceModality } from './modalities/voice.alexa.modality.js?v=20261209-14';
+import { GesturesModality } from './modalities/gestures.modality.js?v=20261209-14';
 
 const AUTH_SESSION_STORAGE_KEY = 'control_iot_auth_session_v1';
 
@@ -156,6 +156,8 @@ class ExcavatorControlApp {
             this.demoController.cancelActiveDemo();
           }
           this.commandDispatcher.executeStop({ source: 'VOICE', reason });
+        } else {
+          this.monitoringController.recordLocalCommand({ code: 0, source: 'Voz', label: 'Detener' });
         }
       },
       onUiUpdate: (u) => this.renderVoiceUi(u)
@@ -170,6 +172,8 @@ class ExcavatorControlApp {
         this.digitalTwin.triggerEmergencyStop(reason);
         if (this.digitalTwin.isRealModeArmed()) {
           this.commandDispatcher.executeStop({ source: 'GESTURES', reason });
+        } else {
+          this.monitoringController.recordLocalCommand({ code: 0, source: 'Gestos', label: 'Detener' });
         }
       },
       onUiUpdate: (u) => this.renderGesturesUi(u)
@@ -315,7 +319,7 @@ class ExcavatorControlApp {
       this.ui.renderOperationFeedback({
         type: 'success',
         stage: 'IDLE',
-        title: 'Suite CAT-320 en línea',
+        title: 'Cabina lista (Modo Local)',
         message: `Control, Monitoreo (10 registros) y Administración sincronizados con AWS.`
       });
     } catch (error) {
@@ -393,23 +397,26 @@ class ExcavatorControlApp {
       });
     }
 
-    // 1C. Toggle de Seguridad DEMO Local (predeterminado) vs REAL Armado + Modalidades
-    const btnToggleReal = document.getElementById('btn-toggle-real-mode');
-    if (btnToggleReal) {
-      btnToggleReal.addEventListener('click', (event) => {
-        event.preventDefault();
-        const nextArm = !this.digitalTwin.isRealModeArmed();
-        const result = this.digitalTwin.setRealModeArmed(nextArm);
-        if (!result.ok) {
-          this.ui.renderOperationFeedback({
-            type: 'danger',
-            stage: 'ERROR',
-            title: 'Armado REAL bloqueado por seguridad',
-            message: result.reason
-          });
-        }
-      });
-    }
+    // 1C. Selector segmentado Local vs Red AWS (Modo REAL) + Modalidades
+    const setMode = (armReal) => {
+      const result = this.digitalTwin.setRealModeArmed(armReal);
+      if (!result.ok) {
+        this.ui.renderOperationFeedback({
+          type: 'danger',
+          stage: 'ERROR',
+          title: 'Red AWS bloqueada por seguridad',
+          message: result.reason
+        });
+      }
+    };
+    document.getElementById('btn-mode-local')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      setMode(false);
+    });
+    document.getElementById('btn-mode-aws')?.addEventListener('click', (e) => {
+      e.preventDefault();
+      setMode(true);
+    });
 
     document.querySelectorAll('[data-input-source]').forEach((btn) => {
       btn.addEventListener('click', async (event) => {
@@ -476,15 +483,13 @@ class ExcavatorControlApp {
       await this.gesturesModality.toggle();
     });
 
-    document.getElementById('btn-gesture-calibrate')?.addEventListener('click', () => {
-      this.gesturesModality.calibrate();
-    });
-
     document.getElementById('btn-gesture-stop')?.addEventListener('click', () => {
       this.gesturesModality.calibrate();
       this.digitalTwin.triggerEmergencyStop('BOTÓN DETENER (GESTOS)');
       if (this.digitalTwin.isRealModeArmed()) {
         this.commandDispatcher.executeStop({ source: 'GESTURES', reason: 'BOTÓN DETENER (GESTOS)' });
+      } else {
+        this.monitoringController.recordLocalCommand({ code: 0, source: 'Gestos', label: 'Detener' });
       }
     });
 
@@ -1032,6 +1037,7 @@ class ExcavatorControlApp {
       this.digitalTwin.applyLocalDemoCommand(code, label, {
         continuous: Boolean(meta?.continuous)
       });
+      this.monitoringController.recordLocalCommand({ code, source, label });
       return;
     }
     this.commandDispatcher.dispatchCommand(code, source);
