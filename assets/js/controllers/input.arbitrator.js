@@ -41,29 +41,16 @@ export class InputArbitrator {
    * @param {(reason: string) => void} options.onStop
    * @param {(status: object) => void} [options.onStatusChange]
    */
-  constructor({
-    onCommand,
-    onStop,
-    onStatusChange = null,
-    onSourceSwitch = null,
-    onGyroTelemetry = null,
-    useUnifiedVoice = true
-  }) {
+  constructor({ onCommand, onStop, onStatusChange = null }) {
     this.onCommand = onCommand;
     this.onStop = onStop;
     this.onStatusChange = onStatusChange;
-    this.onSourceSwitch = onSourceSwitch;
-    this.onGyroTelemetry = onGyroTelemetry;
-    this.useUnifiedVoice = Boolean(useUnifiedVoice);
 
     this.activeSource = INPUT_SOURCES.JOYSTICK;
     this.pendingVoiceCommand = null;
 
     this.gyroHandler = null;
-    this.motionHandler = null;
     this.lastGyroCode = null;
-    this.gyroBaseline = { beta: 0, gamma: 0, calibrated: false };
-    this.lastShakeAt = 0;
     this.speechRecognition = null;
   }
 
@@ -84,28 +71,13 @@ export class InputArbitrator {
     this.activeSource = nextSource;
     this.pendingVoiceCommand = null;
 
-    this.onSourceSwitch?.(nextSource, this.activeSource);
-
     if (nextSource === INPUT_SOURCES.GYRO) {
       await this.#enableGyro();
     } else if (nextSource === INPUT_SOURCES.VOICE) {
-      if (this.useUnifiedVoice) {
-        this.#emitStatus('Voz tipo Alexa lista · Toca el micrófono y di "Excavadora"');
-        return;
-      }
       this.#enableVoice();
-    } else if (nextSource === INPUT_SOURCES.GESTURES) {
-      this.#emitStatus('Visión lista · Activa la cámara para detectar gestos');
-      return;
     }
 
     this.#emitStatus(`Modalidad activa: ${nextSource}`);
-  }
-
-  calibrateGyro() {
-    this.gyroBaseline.calibrated = false;
-    this.lastGyroCode = null;
-    this.#emitStatus('Giroscopio calibrado en posición neutral');
   }
 
   #teardownCurrentSource() {
@@ -113,10 +85,6 @@ export class InputArbitrator {
       window.removeEventListener('deviceorientation', this.gyroHandler);
       this.gyroHandler = null;
       this.lastGyroCode = null;
-    }
-    if (this.motionHandler) {
-      window.removeEventListener('devicemotion', this.motionHandler);
-      this.motionHandler = null;
     }
     if (this.speechRecognition) {
       try {
@@ -147,37 +115,27 @@ export class InputArbitrator {
       }
     }
 
-    this.gyroBaseline.calibrated = false;
-
     this.gyroHandler = (evt) => {
       if (this.activeSource !== INPUT_SOURCES.GYRO) return;
-      const rawBeta = Number(evt.beta ?? 0);
-      const rawGamma = Number(evt.gamma ?? 0);
-      if (!this.gyroBaseline.calibrated) {
-        this.gyroBaseline = { beta: rawBeta, gamma: rawGamma, calibrated: true };
-      }
-
-      const beta = rawBeta - this.gyroBaseline.beta;   // inclinación adelante/atrás
-      const gamma = rawGamma - this.gyroBaseline.gamma; // inclinación izq/der
+      const beta = Number(evt.beta ?? 0);   // inclinación adelante/atrás
+      const gamma = Number(evt.gamma ?? 0); // inclinación izq/der
 
       let code = null;
       let label = 'NEUTRAL';
 
       if (beta < -18) {
         code = 1;
-        label = 'Avanzar (Sensor)';
-      } else if (beta > 20) {
+        label = 'Avanzar (Giroscopio)';
+      } else if (beta > 22) {
         code = 2;
-        label = 'Retroceder (Sensor)';
+        label = 'Retroceder (Giroscopio)';
       } else if (gamma < -20) {
         code = 3;
-        label = 'Girar izquierda (Sensor)';
+        label = 'Girar izquierda (Giroscopio)';
       } else if (gamma > 20) {
         code = 4;
-        label = 'Girar derecha (Sensor)';
+        label = 'Girar derecha (Giroscopio)';
       }
-
-      this.onGyroTelemetry?.({ beta, gamma, code, label });
 
       if (code === this.lastGyroCode) return;
       this.lastGyroCode = code;
@@ -189,27 +147,8 @@ export class InputArbitrator {
       }
     };
 
-    // Detección vertical del brazo con SHAKE_SIGN = -1 (arriba -> código 5, abajo -> código 6)
-    this.motionHandler = (evt) => {
-      if (this.activeSource !== INPUT_SOURCES.GYRO) return;
-      const az = Number(evt.acceleration?.z ?? 0);
-      const now = Date.now();
-      if (Math.abs(az) < 4.5 || now - this.lastShakeAt < 650) return;
-
-      const signed = az * -1; // SHAKE_SIGN = -1
-      this.lastShakeAt = now;
-      if (signed > 0) {
-        this.onCommand?.(5, INPUT_SOURCES.GYRO, 'Mover brazo arriba (Sensor)');
-        this.onGyroTelemetry?.({ beta: 0, gamma: 0, code: 5, label: 'Mover brazo arriba' });
-      } else {
-        this.onCommand?.(6, INPUT_SOURCES.GYRO, 'Mover brazo abajo (Sensor)');
-        this.onGyroTelemetry?.({ beta: 0, gamma: 0, code: 6, label: 'Mover brazo abajo' });
-      }
-    };
-
     window.addEventListener('deviceorientation', this.gyroHandler);
-    window.addEventListener('devicemotion', this.motionHandler);
-    this.#emitStatus('Sensores activos · Inclina o mueve verticalmente (zona muerta ±18°)');
+    this.#emitStatus('Giroscopio activo · Inclina el dispositivo (zona muerta ±18°)');
   }
 
   #enableVoice() {

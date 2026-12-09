@@ -20,9 +20,7 @@ import { MonitoringController } from './controllers/monitoring.controller.js';
 import { AdminController } from './controllers/admin.controller.js';
 import { UiRenderer } from './ui/ui.renderer.js';
 import { DigitalTwinController } from './twin/digital.twin.controller.js';
-import { InputArbitrator, INPUT_SOURCES } from './controllers/input.arbitrator.js';
-import { UnifiedVoiceModality } from './modalities/voice.alexa.modality.js';
-import { UnifiedGesturesModality } from './modalities/gestures.cv.modality.js';
+import { InputArbitrator } from './controllers/input.arbitrator.js';
 
 const AUTH_SESSION_STORAGE_KEY = 'control_iot_auth_session_v1';
 
@@ -145,31 +143,7 @@ class ExcavatorControlApp {
       onStatusLog: (msg, level) => this.ui.appendTwinEventLog(msg, level)
     });
 
-    // 7B. Modalidades integradas (Voz tipo Alexa + Visión MediaPipe Hands) + Árbitro único
-    this.voiceModality = new UnifiedVoiceModality({
-      onCommand: (code, label) => this.dispatchControlAction(code, 'VOICE', label),
-      onStop: (reason) => {
-        this.digitalTwin.triggerEmergencyStop(reason);
-        if (this.digitalTwin.isRealModeArmed()) {
-          this.commandDispatcher.executeStop({ source: 'VOICE', reason });
-        }
-      },
-      onUiUpdate: (u) => this.renderUnifiedVoiceUi(u)
-    });
-
-    this.gesturesModality = new UnifiedGesturesModality({
-      videoEl: document.getElementById('unified-cv-video'),
-      canvasEl: document.getElementById('unified-cv-canvas'),
-      onCommand: (code, label) => this.dispatchControlAction(code, 'GESTURES', label),
-      onStop: (reason) => {
-        this.digitalTwin.triggerEmergencyStop(reason);
-        if (this.digitalTwin.isRealModeArmed()) {
-          this.commandDispatcher.executeStop({ source: 'GESTURES', reason });
-        }
-      },
-      onUiUpdate: (u) => this.renderUnifiedCvUi(u)
-    });
-
+    // 7B. Árbitro de las 4 Modalidades de Entrada (Joystick, Giroscopio, Voz, Gestos)
     this.inputArbitrator = new InputArbitrator({
       onCommand: (code, source, label) => this.dispatchControlAction(code, source, label),
       onStop: (reason) => {
@@ -178,8 +152,6 @@ class ExcavatorControlApp {
           this.commandDispatcher.executeStop({ source: 'STOP_BUTTON', reason });
         }
       },
-      onSourceSwitch: (nextSource) => this.handleModalityPanelSwitch(nextSource),
-      onGyroTelemetry: (t) => this.renderUnifiedGyroUi(t),
       onStatusChange: (status) => this.ui.renderInputArbitratorStatus(status)
     });
 
@@ -412,24 +384,6 @@ class ExcavatorControlApp {
         const src = btn.getAttribute('data-input-source');
         if (src) await this.inputArbitrator.switchSource(src);
       });
-    });
-
-    document.getElementById('btn-unified-gyro-calibrate')?.addEventListener('click', () => {
-      this.inputArbitrator.calibrateGyro();
-    });
-
-    document.getElementById('btn-unified-voice-mic')?.addEventListener('click', async () => {
-      await this.voiceModality.toggle();
-    });
-
-    document.getElementById('btn-unified-cv-toggle')?.addEventListener('click', async () => {
-      const running = await this.gesturesModality.toggle();
-      const btn = document.getElementById('btn-unified-cv-toggle');
-      if (btn) {
-        btn.innerHTML = running
-          ? '<i class="bi bi-camera-video-off-fill me-1"></i>Pausar Cámara'
-          : '<i class="bi bi-camera-video-fill me-1"></i>Activar Cámara';
-      }
     });
 
     const btnConfirmVoice = document.getElementById('btn-confirm-voice');
@@ -1028,100 +982,6 @@ class ExcavatorControlApp {
       }
       this.demoController.handleWebSocketEvent(wsEvent);
     }
-  }
-
-  handleModalityPanelSwitch(nextSource) {
-    this.voiceModality?.stop();
-    this.gesturesModality?.stop();
-    const cvBtn = document.getElementById('btn-unified-cv-toggle');
-    if (cvBtn) cvBtn.innerHTML = '<i class="bi bi-camera-video-fill me-1"></i>Activar Cámara';
-
-    const groups = {
-      [INPUT_SOURCES.JOYSTICK]: ['panel-joy-left', 'panel-joy-right'],
-      [INPUT_SOURCES.GYRO]: ['panel-gyro-left', 'panel-gyro-right'],
-      [INPUT_SOURCES.VOICE]: ['panel-voice-left', 'panel-voice-right'],
-      [INPUT_SOURCES.GESTURES]: ['panel-gestures-left', 'panel-gestures-right']
-    };
-
-    for (const [src, ids] of Object.entries(groups)) {
-      const show = src === nextSource;
-      for (const id of ids) {
-        const el = document.getElementById(id);
-        if (el) el.hidden = !show;
-      }
-    }
-  }
-
-  renderUnifiedGyroUi({ beta = 0, gamma = 0, label = 'NEUTRAL' } = {}) {
-    const betaEl = document.getElementById('unified-gyro-beta');
-    const gammaEl = document.getElementById('unified-gyro-gamma');
-    const badgeEl = document.getElementById('unified-gyro-badge');
-    if (betaEl) betaEl.textContent = `${Math.round(beta)}°`;
-    if (gammaEl) gammaEl.textContent = `${Math.round(gamma)}°`;
-    if (badgeEl) badgeEl.textContent = String(label || 'NEUTRAL').toUpperCase();
-  }
-
-  renderUnifiedVoiceUi({ state, status, transcript, command, waveform, rms } = {}) {
-    if (status) {
-      const statusEl = document.getElementById('unified-voice-status');
-      if (statusEl) statusEl.textContent = status;
-    }
-    if (state) {
-      const badgeEl = document.getElementById('unified-voice-badge');
-      const micBtn = document.getElementById('btn-unified-voice-mic');
-      if (badgeEl) {
-        badgeEl.textContent =
-          state === 'awake'
-            ? 'TE ESCUCHO'
-            : state === 'moving'
-            ? 'ACTIVO'
-            : state === 'listening'
-            ? 'ESCUCHANDO'
-            : state === 'error'
-            ? 'ERROR'
-            : 'PAUSADO';
-      }
-      if (micBtn) {
-        micBtn.style.borderColor =
-          state === 'awake' ? '#22c55e' : state === 'listening' || state === 'moving' ? '#c084fc' : '#a855f7';
-      }
-    }
-    if (transcript !== undefined) {
-      const tEl = document.getElementById('unified-voice-transcript');
-      if (tEl) tEl.textContent = transcript || '—';
-    }
-    if (command !== undefined) {
-      const nameEl = document.getElementById('unified-voice-cmd-name');
-      const idEl = document.getElementById('unified-voice-id-badge');
-      if (nameEl) nameEl.textContent = command ? command.label : 'Sin orden activa';
-      if (idEl) idEl.textContent = command ? `ID: ${command.code === 0 ? 13 : command.code}` : 'ID: —';
-    }
-    if (waveform) {
-      const canvas = document.getElementById('unified-voice-wave');
-      const ctx = canvas?.getContext('2d');
-      if (canvas && ctx) {
-        const { width, height } = canvas;
-        ctx.clearRect(0, 0, width, height);
-        const midY = height / 2;
-        const bars = 16;
-        const step = width / bars;
-        for (let i = 0; i < bars; i += 1) {
-          const norm = Math.abs((waveform[Math.floor((i / bars) * waveform.length)] - 128) / 128);
-          const h = Math.max(4, Math.min(midY - 6, norm * 140 + (rms || 0) * 260));
-          ctx.fillStyle = (rms || 0) > 0.008 ? '#fbbf24' : '#c084fc';
-          ctx.fillRect(i * step + 4, midY - h, Math.max(3, step - 8), h * 2);
-        }
-      }
-    }
-  }
-
-  renderUnifiedCvUi({ status, gesture, confidence } = {}) {
-    const badgeEl = document.getElementById('unified-cv-badge');
-    const nameEl = document.getElementById('unified-cv-gesture-name');
-    const confEl = document.getElementById('unified-cv-conf');
-    if (badgeEl && status) badgeEl.textContent = status.slice(0, 22);
-    if (nameEl && gesture) nameEl.textContent = gesture;
-    if (confEl && confidence !== undefined) confEl.textContent = `${Math.round((confidence || 0) * 100)}%`;
   }
 }
 
