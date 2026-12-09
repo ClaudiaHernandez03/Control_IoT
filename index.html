@@ -205,9 +205,9 @@
     <!-- ===================================================================== -->
     <!-- VENTANA 1 (INDEPENDIENTE): CONTROL (4.1 — DOBLE JOYSTICK + DETENER + FUNCIONES) -->
     <!-- ===================================================================== -->
-    <div id="view-control" class="view-section active-view flex-grow-1" role="tabpanel">
+    <div id="view-control" class="view-section active-view flex-grow-1 py-2" role="tabpanel">
       <!-- Barra superior de Control: Modalidades (izq) · Vehículo (centro) · Modo DEMO/REAL (der) -->
-      <div class="twin-safety-bar d-flex flex-wrap align-items-center justify-content-between gap-3 mb-2 px-1">
+      <div class="twin-safety-bar d-flex flex-wrap align-items-center justify-content-between gap-3 py-2 px-3 mb-3 rounded-3" style="background: rgba(18, 16, 36, 0.55); border: 1px solid rgba(168, 85, 247, 0.2);">
         <div class="btn-group btn-group-sm flex-wrap" role="group" aria-label="Modalidad de entrada activa">
           <button type="button" class="btn btn-purple-primary active d-inline-flex align-items-center gap-2 px-3 py-1" data-input-source="JOYSTICK" title="Control por Joystick">
             <i class="bi bi-joystick" aria-hidden="true"></i>
@@ -264,7 +264,7 @@
         </div>
       </div>
 
-      <div class="row g-3 align-items-stretch rc-deck-zone">
+      <div class="row g-3 align-items-stretch rc-deck-zone my-2">
         <!-- COLUMNA IZQUIERDA: JOYSTICK IZQUIERDO (50% en móvil para verse lado a lado sin deslizar) -->
         <div class="col-6 col-lg-4 order-2 order-lg-1">
           <section class="joy-panel-card h-100 d-flex flex-column justify-content-between" aria-labelledby="heading-joystick-left">
