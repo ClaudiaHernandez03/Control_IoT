@@ -586,14 +586,23 @@ class ExcavatorControlApp {
           loginError.hidden = true;
           loginError.textContent = '';
         }
-        const rol = document.getElementById('login-role-select')?.value || 'USUARIO';
         const username = document.getElementById('login-username-input')?.value || '';
         const password = document.getElementById('login-password-input')?.value || '';
         const submitBtn = document.getElementById('btn-submit-login');
         if (submitBtn) submitBtn.disabled = true;
 
         try {
-          const res = await iotApiService.loginUser({ rol, username, password });
+          let res;
+          try {
+            res = await iotApiService.loginUser({ rol: 'USUARIO', username, password });
+          } catch (firstErr) {
+            // Si la cuenta pertenece a ADMIN (403 por rol), autenticar automáticamente como ADMIN
+            if (firstErr?.status === 403 || String(firstErr?.message || '').includes('ADMIN')) {
+              res = await iotApiService.loginUser({ rol: 'ADMIN', username, password });
+            } else {
+              throw firstErr;
+            }
+          }
           if (res?.ok && res?.usuario) {
             try {
               sessionStorage.setItem(
