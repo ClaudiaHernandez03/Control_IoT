@@ -617,9 +617,14 @@
                   <i class="bi bi-crosshair text-purple-bright me-1" aria-hidden="true"></i>
                   Orientación del Dispositivo
                 </h2>
-                <span id="sensor-status-pill" class="badge rounded-pill text-bg-success px-2 py-1">
-                  En línea · Neutral
+                <span id="sensor-status-pill" class="badge rounded-pill text-bg-secondary px-2 py-1">
+                  En espera
                 </span>
+              </div>
+
+              <div class="text-center my-1 py-1 rounded-3" style="background:rgba(168,85,247,0.1);border:1px solid rgba(168,85,247,0.3);">
+                <div class="text-secondary" style="font-size:0.7rem;">Acción actual</div>
+                <strong id="sensor-active-action" class="text-warning small">Mantén presionado el botón de control</strong>
               </div>
 
               <div class="d-flex align-items-center justify-content-center my-1" aria-hidden="true">
@@ -675,50 +680,47 @@
           </div>
         </div>
 
-        <!-- Funciones de Control por Sensores (una sola fila compacta) -->
-        <section class="joy-panel-card p-2" aria-label="Funciones de Control por Sensores">
-          <div class="row g-1 g-md-2">
-            <div class="col d-grid">
-              <button type="button" class="btn btn-sm btn-purple-primary active py-1 fw-semibold" data-sensor-submode="MOVER">
-                <i class="bi bi-arrows-move d-block" aria-hidden="true"></i><span style="font-size:0.75rem;">Mover</span>
+        <!-- Controles esenciales de Sensores (una sola pantalla sin scroll) -->
+        <section class="joy-panel-card p-2" aria-label="Controles de Sensores">
+          <div class="row g-2 align-items-center">
+            <div class="col-12 col-md-4 d-grid">
+              <button
+                type="button"
+                id="btn-sensor-hold"
+                class="btn btn-sm btn-purple-primary py-2 fw-bold"
+                style="touch-action:none;user-select:none;"
+              >
+                <i class="bi bi-hand-index-thumb-fill me-1" aria-hidden="true"></i>Mantener para Habilitar Control
               </button>
             </div>
-            <div class="col d-grid">
-              <button type="button" class="btn btn-sm btn-outline-light py-1 fw-semibold" data-sensor-submode="GIRO">
-                <i class="bi bi-arrow-repeat d-block" aria-hidden="true"></i><span style="font-size:0.75rem;">Giro</span>
+            <div class="col-4 col-md-2 d-grid">
+              <button type="button" id="btn-sensor-calibrate" class="btn btn-sm btn-purple-outline py-2 fw-bold">
+                <i class="bi bi-crosshair me-1" aria-hidden="true"></i>Calibrar
               </button>
             </div>
-            <div class="col d-grid">
-              <button type="button" class="btn btn-sm btn-outline-light py-1 fw-semibold manual-cmd-btn" data-command-code="10">
-                <i class="bi bi-lightbulb-fill d-block" aria-hidden="true"></i><span style="font-size:0.75rem;">Luz</span>
+            <div class="col-4 col-md-1 d-grid">
+              <button type="button" class="btn btn-sm btn-outline-light py-2 fw-semibold manual-cmd-btn" data-command-code="10" title="Luz">
+                <i class="bi bi-lightbulb-fill" aria-hidden="true"></i> Luz
               </button>
             </div>
-            <div class="col d-grid">
-              <button type="button" class="btn btn-sm btn-outline-light py-1 fw-semibold manual-cmd-btn" data-command-code="11">
-                <i class="bi bi-volume-up-fill d-block" aria-hidden="true"></i><span style="font-size:0.75rem;">Sonido</span>
+            <div class="col-4 col-md-1 d-grid">
+              <button type="button" class="btn btn-sm btn-outline-light py-2 fw-semibold manual-cmd-btn" data-command-code="11" title="Sonido">
+                <i class="bi bi-volume-up-fill" aria-hidden="true"></i> Sonido
               </button>
             </div>
-            <div class="col d-grid">
-              <button type="button" class="btn btn-sm btn-outline-light py-1 fw-semibold manual-cmd-btn" data-command-code="12">
-                <i class="bi bi-play-fill d-block" aria-hidden="true"></i><span style="font-size:0.75rem;">Demo</span>
-              </button>
+            <div class="col-12 col-md-4">
+              <div class="input-group input-group-sm">
+                <select id="sensor-demo-select" class="form-select dark-purple-input" aria-label="Seleccionar DEMO"></select>
+                <button type="button" id="btn-sensor-run-demo" class="btn btn-purple-primary fw-bold" title="Ejecutar DEMO">
+                  <i class="bi bi-play-fill" aria-hidden="true"></i> Demo
+                </button>
+                <button type="button" id="btn-sensor-stop-demo" class="btn btn-danger fw-bold" title="Parar DEMO">
+                  <i class="bi bi-stop-fill" aria-hidden="true"></i> Parar
+                </button>
+              </div>
             </div>
           </div>
         </section>
-
-        <!-- Barra inferior: Calibrar / Equilibrar + DETENER -->
-        <div class="row g-2">
-          <div class="col-6 d-grid">
-            <button type="button" id="btn-sensor-calibrate" class="btn btn-sm btn-purple-outline py-2 fw-bold">
-              <i class="bi bi-crosshair me-1" aria-hidden="true"></i>Calibrar / Equilibrar
-            </button>
-          </div>
-          <div class="col-6 d-grid">
-            <button type="button" id="btn-sensor-stop" class="btn btn-sm btn-danger py-2 fw-bold">
-              <i class="bi bi-stop-fill me-1" aria-hidden="true"></i>DETENER
-            </button>
-          </div>
-        </div>
       </div>
     </div>
 
@@ -1469,6 +1471,6 @@
   </div>
 
   <!-- Punto de entrada modular ES6 -->
-  <script type="module" src="./assets/js/main.js?v=20261209-7"></script>
+  <script type="module" src="./assets/js/main.js?v=20261209-8"></script>
 </body>
 </html>

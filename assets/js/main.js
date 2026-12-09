@@ -388,28 +388,44 @@ class ExcavatorControlApp {
       });
     });
 
-    document.querySelectorAll('[data-sensor-submode]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const sub = btn.getAttribute('data-sensor-submode');
-        if (!sub) return;
-        this.inputArbitrator.setSensorSubMode(sub);
-        document.querySelectorAll('[data-sensor-submode]').forEach((b) => {
-          const active = b.getAttribute('data-sensor-submode') === sub;
-          b.classList.toggle('btn-purple-primary', active);
-          b.classList.toggle('active', active);
-          b.classList.toggle('btn-outline-light', !active);
-        });
-      });
-    });
+    // Botón "Mantener para Habilitar Control" en Sensores (dead-man switch)
+    const holdBtn = document.getElementById('btn-sensor-hold');
+    if (holdBtn) {
+      const startHold = (e) => {
+        e.preventDefault();
+        holdBtn.classList.replace('btn-purple-primary', 'btn-success');
+        this.inputArbitrator.setSensorHoldActive(true);
+      };
+      const endHold = () => {
+        holdBtn.classList.replace('btn-success', 'btn-purple-primary');
+        this.inputArbitrator.setSensorHoldActive(false);
+      };
+      holdBtn.addEventListener('pointerdown', startHold);
+      holdBtn.addEventListener('pointerup', endHold);
+      holdBtn.addEventListener('pointercancel', endHold);
+      holdBtn.addEventListener('pointerleave', endHold);
+    }
 
     document.getElementById('btn-sensor-calibrate')?.addEventListener('click', async () => {
       await this.inputArbitrator.calibrateGyro();
     });
 
-    document.getElementById('btn-sensor-stop')?.addEventListener('click', () => {
-      this.digitalTwin.triggerEmergencyStop('BOTÓN DETENER (SENSORES)');
+    document.getElementById('btn-sensor-run-demo')?.addEventListener('click', async () => {
+      const demoId = Number(document.getElementById('sensor-demo-select')?.value || 0);
+      const mainDemoSelect = document.getElementById('demo-select');
+      if (mainDemoSelect && demoId) mainDemoSelect.value = String(demoId);
+      if (this.digitalTwin.isDemoLocalMode()) {
+        await this.startLocalDemoPreview();
+      } else {
+        await this.demoController.executeSelectedDemo(demoId || undefined);
+      }
+    });
+
+    document.getElementById('btn-sensor-stop-demo')?.addEventListener('click', async () => {
+      this.stopLocalDemoPreview();
+      this.digitalTwin.triggerEmergencyStop('PARAR DEMO (SENSORES)');
       if (this.digitalTwin.isRealModeArmed()) {
-        this.commandDispatcher.executeStop({ source: 'GYRO', reason: 'BOTÓN DETENER (SENSORES)' });
+        await this.demoController.cancelActiveDemo();
       }
     });
 
@@ -1025,6 +1041,13 @@ class ExcavatorControlApp {
     if (twinBox) {
       if (isSensors && hostSensors) {
         hostSensors.appendChild(twinBox);
+        // Sincronizar opciones del selector DEMO en Sensores con el principal
+        const mainDemoSel = document.getElementById('demo-select');
+        const sensorDemoSel = document.getElementById('sensor-demo-select');
+        if (mainDemoSel && sensorDemoSel) {
+          sensorDemoSel.innerHTML = mainDemoSel.innerHTML;
+          sensorDemoSel.value = mainDemoSel.value;
+        }
       } else if (!isSensors && hostJoy) {
         hostJoy.appendChild(twinBox);
       }
@@ -1034,21 +1057,28 @@ class ExcavatorControlApp {
     }
   }
 
-  renderSensorTelemetry({ beta = 0, gamma = 0, alpha = 0, label = 'NEUTRAL' } = {}) {
+  renderSensorTelemetry({ beta = 0, gamma = 0, alpha = 0, label = 'NEUTRAL', holdActive = false } = {}) {
     const xEl = document.getElementById('sensor-val-x');
     const yEl = document.getElementById('sensor-val-y');
     const zEl = document.getElementById('sensor-val-z');
     const pillEl = document.getElementById('sensor-status-pill');
+    const actionEl = document.getElementById('sensor-active-action');
 
     if (xEl) xEl.textContent = `${Number(gamma).toFixed(1)}°`;
     if (yEl) yEl.textContent = `${Number(beta).toFixed(1)}°`;
     if (zEl) zEl.textContent = `${Number(alpha).toFixed(1)}°`;
+    if (actionEl) actionEl.textContent = label || 'NEUTRAL';
     if (pillEl) {
-      const isNeutral = !label || label === 'NEUTRAL';
-      pillEl.textContent = isNeutral ? 'En línea · Neutral' : `Activo · ${label}`;
-      pillEl.className = isNeutral
-        ? 'badge rounded-pill text-bg-success px-2 py-1'
-        : 'badge rounded-pill text-bg-warning px-2 py-1';
+      if (!holdActive) {
+        pillEl.textContent = 'En espera';
+        pillEl.className = 'badge rounded-pill text-bg-secondary px-2 py-1';
+      } else if (!label || label === 'NEUTRAL') {
+        pillEl.textContent = 'Activo · Neutral';
+        pillEl.className = 'badge rounded-pill text-bg-success px-2 py-1';
+      } else {
+        pillEl.textContent = 'Ejecutando';
+        pillEl.className = 'badge rounded-pill text-bg-warning px-2 py-1';
+      }
     }
   }
 }

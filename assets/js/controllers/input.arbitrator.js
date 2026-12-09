@@ -60,7 +60,7 @@ export class InputArbitrator {
     this.gyroHandler = null;
     this.motionHandler = null;
     this.lastGyroCode = null;
-    this.sensorSubMode = 'MOVER'; // 'MOVER' | 'GIRO' | 'BRAZO'
+    this.sensorHoldActive = false;
     this.gyroBaseline = { beta: 0, gamma: 0, alpha: 0, calibrated: false };
     this.lastShakeAt = 0;
     this.speechRecognition = null;
@@ -94,13 +94,24 @@ export class InputArbitrator {
     this.#emitStatus(`Modalidad activa: ${nextSource}`);
   }
 
-  setSensorSubMode(subMode) {
-    if (!['MOVER', 'GIRO'].includes(subMode)) return;
-    if (this.sensorSubMode === subMode) return;
-    this.sensorSubMode = subMode;
+  setSensorHoldActive(active) {
+    const next = Boolean(active);
+    if (this.sensorHoldActive === next) return;
+    this.sensorHoldActive = next;
     this.lastGyroCode = null;
-    this.onStop?.(`CAMBIO_SUBMODO_SENSORES_${subMode}`);
-    this.#emitStatus(`Sensores: modo ${subMode}`);
+    if (!next) {
+      this.onStop?.('SENSOR_HOLD_RELEASED');
+      this.onGyroTelemetry?.({
+        beta: 0,
+        gamma: 0,
+        alpha: 0,
+        code: null,
+        label: 'En espera (mantén presionado para controlar)',
+        holdActive: false
+      });
+    } else {
+      this.gyroBaseline.calibrated = false;
+    }
   }
 
   async calibrateGyro() {
@@ -113,6 +124,7 @@ export class InputArbitrator {
   }
 
   #teardownCurrentSource() {
+    this.sensorHoldActive = false;
     if (this.gyroHandler) {
       window.removeEventListener('deviceorientation', this.gyroHandler);
       this.gyroHandler = null;
@@ -169,36 +181,24 @@ export class InputArbitrator {
       let code = null;
       let label = 'NEUTRAL';
 
-      if (this.sensorSubMode === 'MOVER') {
-        if (beta < -18) {
-          code = 1;
-          label = 'Avanzar';
-        } else if (beta > 20) {
-          code = 2;
-          label = 'Retroceder';
-        } else if (gamma < -20) {
-          code = 3;
-          label = 'Girar izquierda';
-        } else if (gamma > 20) {
-          code = 4;
-          label = 'Girar derecha';
-        }
-      } else if (this.sensorSubMode === 'GIRO') {
-        if (gamma < -20) {
-          code = 7;
-          label = 'Girar torre izquierda';
-        } else if (gamma > 20) {
-          code = 8;
-          label = 'Girar torre derecha';
-        }
-      } else if (this.sensorSubMode === 'BRAZO') {
-        if (beta > 18) {
-          code = 5;
-          label = 'Mover brazo arriba';
-        } else if (beta < -18) {
-          code = 6;
-          label = 'Mover brazo abajo';
-        }
+      if (beta < -18) {
+        code = 1;
+        label = 'Avanzar (#1)';
+      } else if (beta > 20) {
+        code = 2;
+        label = 'Retroceder (#2)';
+      } else if (gamma < -20) {
+        code = 3;
+        label = 'Girar izquierda (#3)';
+      } else if (gamma > 20) {
+        code = 4;
+        label = 'Girar derecha (#4)';
+      } else if (alpha > 28) {
+        code = 7;
+        label = 'Girar torre izquierda (#7)';
+      } else if (alpha < -28) {
+        code = 8;
+        label = 'Girar torre derecha (#8)';
       }
 
       this.onGyroTelemetry?.({
@@ -206,9 +206,11 @@ export class InputArbitrator {
         gamma,
         alpha,
         code,
-        label,
-        subMode: this.sensorSubMode
+        label: this.sensorHoldActive ? label : 'En espera (mantén presionado)',
+        holdActive: this.sensorHoldActive
       });
+
+      if (!this.sensorHoldActive) return;
 
       if (code === this.lastGyroCode) return;
       this.lastGyroCode = code;
@@ -222,7 +224,7 @@ export class InputArbitrator {
 
     // Sacudida vertical del brazo con SHAKE_SIGN = -1 (arriba -> #5, abajo -> #6)
     this.motionHandler = (evt) => {
-      if (this.activeSource !== INPUT_SOURCES.GYRO) return;
+      if (this.activeSource !== INPUT_SOURCES.GYRO || !this.sensorHoldActive) return;
       const az = Number(evt.acceleration?.z ?? 0);
       const now = Date.now();
       if (Math.abs(az) < 5.0 || now - this.lastShakeAt < 650) return;
@@ -231,10 +233,10 @@ export class InputArbitrator {
       this.lastShakeAt = now;
       if (signed > 0) {
         this.onCommand?.(5, INPUT_SOURCES.GYRO, 'Mover brazo arriba (Sensor)');
-        this.onGyroTelemetry?.({ beta: 0, gamma: 0, alpha: 0, code: 5, label: 'Mover brazo arriba', subMode: this.sensorSubMode });
+        this.onGyroTelemetry?.({ beta: 0, gamma: 0, alpha: 0, code: 5, label: 'Mover brazo arriba (#5)', holdActive: true });
       } else {
         this.onCommand?.(6, INPUT_SOURCES.GYRO, 'Mover brazo abajo (Sensor)');
-        this.onGyroTelemetry?.({ beta: 0, gamma: 0, alpha: 0, code: 6, label: 'Mover brazo abajo', subMode: this.sensorSubMode });
+        this.onGyroTelemetry?.({ beta: 0, gamma: 0, alpha: 0, code: 6, label: 'Mover brazo abajo (#6)', holdActive: true });
       }
     };
 
