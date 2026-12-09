@@ -219,9 +219,9 @@
     <!-- ===================================================================== -->
     <div id="view-control" class="view-section active-view flex-grow-1" role="tabpanel">
       <div class="row g-3 align-items-stretch rc-deck-zone my-auto">
-        <!-- COLUMNA IZQUIERDA: JOYSTICK IZQUIERDO (50% en móvil para verse lado a lado sin deslizar) -->
+        <!-- COLUMNA IZQUIERDA: JOYSTICK IZQUIERDO O MODALIDAD ACTIVA (GIRO / VOZ / GESTOS) -->
         <div class="col-6 col-lg-4 order-2 order-lg-1">
-          <section class="joy-panel-card h-100 d-flex flex-column justify-content-between" aria-labelledby="heading-joystick-left">
+          <section id="panel-joy-left" class="joy-panel-card h-100 d-flex flex-column justify-content-between" aria-labelledby="heading-joystick-left">
             <div class="joy-panel-header">
               <div class="d-flex align-items-center gap-2">
                 <svg class="joy-header-svg" viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
@@ -323,6 +323,78 @@
             </div>
 
             <div class="joy-panel-bottom-trim" aria-hidden="true"></div>
+          </section>
+
+          <!-- COLUMNA IZQUIERDA: PANEL SENSORES (5.2) -->
+          <section id="panel-gyro-left" class="joy-panel-card h-100 d-flex flex-column justify-content-between" hidden>
+            <div class="joy-panel-header">
+              <div>
+                <h2 class="joy-panel-title mb-0"><i class="bi bi-phone-flip text-purple-bright me-1"></i>SENSORES (5.2)</h2>
+                <div class="joy-panel-subtitle">Giroscopio y acelerómetro</div>
+              </div>
+              <span class="joy-state-tag" id="unified-gyro-badge">NEUTRAL</span>
+            </div>
+            <div class="my-auto d-flex flex-column gap-2 py-2">
+              <div class="p-2 rounded-3" style="background:rgba(168,85,247,0.08);border:1px solid rgba(168,85,247,0.28);">
+                <div class="d-flex justify-content-between small mb-1">
+                  <span class="text-secondary">Inclinación Y (Avanzar/Atrás)</span>
+                  <strong class="font-monospace text-purple-light" id="unified-gyro-beta">0°</strong>
+                </div>
+                <div class="d-flex justify-content-between small">
+                  <span class="text-secondary">Inclinación X (Izq/Der)</span>
+                  <strong class="font-monospace text-purple-light" id="unified-gyro-gamma">0°</strong>
+                </div>
+              </div>
+              <button type="button" id="btn-unified-gyro-calibrate" class="btn btn-sm btn-purple-primary fw-bold">
+                <i class="bi bi-compass me-1"></i>Calibrar Posición Neutral
+              </button>
+            </div>
+            <div class="small text-secondary text-center">Al regresar al centro se detiene automáticamente.</div>
+          </section>
+
+          <!-- COLUMNA IZQUIERDA: PANEL VOZ ALEXA (5.3) -->
+          <section id="panel-voice-left" class="joy-panel-card h-100 d-flex flex-column justify-content-between" hidden>
+            <div class="joy-panel-header">
+              <div>
+                <h2 class="joy-panel-title mb-0"><i class="bi bi-mic-fill text-purple-bright me-1"></i>VOZ IA (ALEXA)</h2>
+                <div class="joy-panel-subtitle">Di «Excavadora» para hablar</div>
+              </div>
+              <span class="joy-state-tag" id="unified-voice-badge">PAUSADO</span>
+            </div>
+            <div class="my-auto text-center py-2">
+              <div class="position-relative d-grid mx-auto mb-2" style="height:110px;place-items:center;">
+                <canvas id="unified-voice-wave" width="320" height="104" class="w-100 h-100 position-absolute top-0 start-0"></canvas>
+                <button
+                  type="button"
+                  id="btn-unified-voice-mic"
+                  class="btn rounded-circle position-relative"
+                  style="z-index:2;width:68px;height:68px;background:radial-gradient(circle,#24173c,#0d101b);border:3px solid #a855f7;color:#fff;font-size:1.6rem;"
+                  aria-label="Activar o pausar micrófono tipo Alexa"
+                >
+                  <i class="bi bi-mic-fill"></i>
+                </button>
+              </div>
+              <div id="unified-voice-status" class="small text-purple-light fw-semibold">Toca el micrófono y di «Excavadora»</div>
+            </div>
+            <div class="small text-secondary text-center">Di «Para» o «Detener» para frenar.</div>
+          </section>
+
+          <!-- COLUMNA IZQUIERDA: PANEL GESTOS CV (5.1) -->
+          <section id="panel-gestures-left" class="joy-panel-card h-100 d-flex flex-column justify-content-between" hidden>
+            <div class="joy-panel-header">
+              <div>
+                <h2 class="joy-panel-title mb-0"><i class="bi bi-hand-index-thumb text-purple-bright me-1"></i>VISIÓN (5.1)</h2>
+                <div class="joy-panel-subtitle">MediaPipe Hands 21 puntos</div>
+              </div>
+              <span class="joy-state-tag" id="unified-cv-badge">INACTIVA</span>
+            </div>
+            <div class="position-relative rounded-3 overflow-hidden my-2 bg-black" style="height:175px;border:1px solid rgba(168,85,247,0.35);">
+              <video id="unified-cv-video" class="w-100 h-100 object-fit-cover" playsinline muted style="transform:scaleX(-1);"></video>
+              <canvas id="unified-cv-canvas" width="320" height="240" class="position-absolute top-0 start-0 w-100 h-100" style="transform:scaleX(-1);pointer-events:none;"></canvas>
+            </div>
+            <button type="button" id="btn-unified-cv-toggle" class="btn btn-sm btn-purple-primary fw-bold w-100">
+              <i class="bi bi-camera-video-fill me-1"></i>Activar Cámara
+            </button>
           </section>
         </div>
 
@@ -503,9 +575,9 @@
           </section>
         </div>
 
-        <!-- COLUMNA DERECHA: JOYSTICK DERECHO (50% en móvil lado a lado con el izquierdo) -->
+        <!-- COLUMNA DERECHA: JOYSTICK DERECHO O GUÍA/ESTADO DE MODALIDAD -->
         <div class="col-6 col-lg-4 order-3">
-          <section class="joy-panel-card h-100 d-flex flex-column justify-content-between" aria-labelledby="heading-joystick-right">
+          <section id="panel-joy-right" class="joy-panel-card h-100 d-flex flex-column justify-content-between" aria-labelledby="heading-joystick-right">
             <div class="joy-panel-header">
               <div class="d-flex align-items-center gap-2">
                 <svg class="joy-header-svg" viewBox="0 0 36 36" width="32" height="32" aria-hidden="true">
@@ -609,6 +681,63 @@
             </div>
 
             <div class="joy-panel-bottom-trim" aria-hidden="true"></div>
+          </section>
+
+          <!-- COLUMNA DERECHA: GUÍA SENSORES -->
+          <section id="panel-gyro-right" class="joy-panel-card h-100 d-flex flex-column justify-content-between" hidden>
+            <div class="joy-panel-header">
+              <div>
+                <h2 class="joy-panel-title mb-0">MAPA DE SENSORES</h2>
+                <div class="joy-panel-subtitle">Ejes y brazo (SHAKE_SIGN -1)</div>
+              </div>
+            </div>
+            <ul class="list-unstyled small text-light d-flex flex-column gap-1 my-auto mb-0">
+              <li><strong class="text-purple-light">Inclinar Adelante:</strong> Avanzar (#1)</li>
+              <li><strong class="text-purple-light">Inclinar Atrás:</strong> Retroceder (#2)</li>
+              <li><strong class="text-purple-light">Inclinar Izquierda:</strong> Girar Izq (#3)</li>
+              <li><strong class="text-purple-light">Inclinar Derecha:</strong> Girar Der (#4)</li>
+              <li><strong class="text-warning">Subir teléfono:</strong> Brazo Arriba (#5)</li>
+              <li><strong class="text-warning">Bajar teléfono:</strong> Brazo Abajo (#6)</li>
+            </ul>
+            <div class="small text-secondary">Posición neutral = Detener (#0).</div>
+          </section>
+
+          <!-- COLUMNA DERECHA: ORDEN INTERPRETADA VOZ -->
+          <section id="panel-voice-right" class="joy-panel-card h-100 d-flex flex-column justify-content-between" hidden>
+            <div class="joy-panel-header">
+              <div>
+                <h2 class="joy-panel-title mb-0">ORDEN INTERPRETADA (IA)</h2>
+                <div class="joy-panel-subtitle">Groq Whisper + Confirmación hablada</div>
+              </div>
+              <span class="joy-state-tag" id="unified-voice-id-badge">ID: —</span>
+            </div>
+            <div class="p-3 rounded-3 my-auto" style="background:rgba(11,16,30,0.72);border:1px solid rgba(245,158,11,0.45);">
+              <div class="small text-secondary">Movimiento ejecutado:</div>
+              <div id="unified-voice-cmd-name" class="h5 fw-bold text-warning mb-1">Sin orden activa</div>
+              <div class="small text-secondary text-truncate">Oído: <span id="unified-voice-transcript" class="text-light">—</span></div>
+            </div>
+            <div class="small text-secondary">Di «Excavadora» → espera «Te escucho» → dicta tu orden.</div>
+          </section>
+
+          <!-- COLUMNA DERECHA: GESTO DETECTADO Y GUÍA -->
+          <section id="panel-gestures-right" class="joy-panel-card h-100 d-flex flex-column justify-content-between" hidden>
+            <div class="joy-panel-header">
+              <div>
+                <h2 class="joy-panel-title mb-0">GESTOS DETECTADOS</h2>
+                <div class="joy-panel-subtitle">Umbral de seguridad ≥80%</div>
+              </div>
+              <span class="joy-state-tag" id="unified-cv-conf">0%</span>
+            </div>
+            <div class="p-2 rounded-3 my-1" style="background:rgba(168,85,247,0.1);border:1px solid rgba(168,85,247,0.3);">
+              <div class="small text-secondary">Gesto activo:</div>
+              <div id="unified-cv-gesture-name" class="fw-bold text-warning">Esperando mano…</div>
+            </div>
+            <ul class="list-unstyled small text-light d-flex flex-column gap-1 mb-0">
+              <li><strong class="text-purple-light">☝️ 1 dedo:</strong> Avanzar (#1) / Brazo ↑ (#5)</li>
+              <li><strong class="text-purple-light">✌️ 2 dedos:</strong> Retroceder (#2) / Brazo ↓ (#6)</li>
+              <li><strong class="text-purple-light">👈 / 👉 Inclinada:</strong> Girar (#3/#4/#7/#8)</li>
+              <li><strong class="text-danger">✊ Puño o sin mano:</strong> Detener (#0)</li>
+            </ul>
           </section>
         </div>
       </div>
@@ -1361,6 +1490,6 @@
   </div>
 
   <!-- Punto de entrada modular ES6 -->
-  <script type="module" src="./assets/js/main.js?v=20261209-4"></script>
+  <script type="module" src="./assets/js/main.js?v=20261209-5"></script>
 </body>
 </html>
