@@ -779,9 +779,6 @@
           <button type="button" class="admin-subtab-btn" data-admin-subview="demos">
             <i class="bi bi-list-ol me-1"></i>Editor DEMO
           </button>
-          <button type="button" class="admin-subtab-btn" data-admin-subview="exhibicion">
-            <i class="bi bi-hourglass-split me-1"></i>Exhibición 60s
-          </button>
           <button type="button" class="admin-subtab-btn" data-admin-subview="auditoria">
             <i class="bi bi-shield-check me-1"></i>Auditoría
           </button>
@@ -1048,59 +1045,7 @@
         </section>
       </div>
 
-      <!-- SUB-VISTA 3: PRUEBA TEMPORAL DE EXHIBICIÓN (INVITADO 60S) Y PRUEBAS DE SEGURIDAD -->
-      <div id="admin-subview-exhibicion" class="admin-subview flex-grow-1" hidden>
-        <div class="row g-2 h-100">
-          <div class="col-12 col-md-6">
-            <section class="joy-panel-card h-100 d-flex flex-column justify-content-between text-center">
-              <div class="control-card-header py-1 mb-1">
-                <h2 class="section-title">
-                  <i class="bi bi-hourglass-split" aria-hidden="true"></i>
-                  Sesión Temporal Invitado (60s)
-                </h2>
-                <span class="conn-badge badge-neutral" id="guest-session-badge">DISPONIBLE</span>
-              </div>
-
-              <div class="hero-status-box p-3 rounded-3 my-auto">
-                <div class="small text-secondary text-uppercase fw-bold mb-1">Tiempo Restante de Reserva Exclusiva</div>
-                <div class="display-5 fw-bold text-purple-bright font-monospace mb-2" id="guest-timer-display">00:00</div>
-                <div class="d-flex gap-2">
-                  <button type="button" id="btn-start-guest-session" class="btn btn-purple-primary fw-bold flex-grow-1">
-                    Iniciar Prueba (60s)
-                  </button>
-                  <button type="button" id="btn-end-guest-session" class="btn btn-outline-danger fw-bold" disabled>
-                    Finalizar
-                  </button>
-                </div>
-              </div>
-            </section>
-          </div>
-
-          <div class="col-12 col-md-6">
-            <section class="joy-panel-card h-100 d-flex flex-column justify-content-between">
-              <div class="control-card-header py-1 mb-1">
-                <h2 class="section-title">
-                  <i class="bi bi-shield-shaded" aria-hidden="true"></i>
-                  Verificación RBAC / BOLA (401 · 403 · 409)
-                </h2>
-              </div>
-              <div class="d-grid gap-2 my-auto">
-                <button type="button" class="btn btn-sm btn-purple-outline text-start py-2" data-sec-test="INVITADO_ADMIN">
-                  <strong>P12 · Rechazo Admin a Invitado (403 Forbidden)</strong>
-                </button>
-                <button type="button" class="btn btn-sm btn-purple-outline text-start py-2" data-sec-test="USUARIO_AJENO">
-                  <strong>P13 · Rechazo Vehículo Ajeno BOLA/IDOR (403 Forbidden)</strong>
-                </button>
-                <button type="button" class="btn btn-sm btn-purple-outline text-start py-2" data-sec-test="SESION_DUPLICADA">
-                  <strong>P14 · Reserva Exclusiva de Unidad (409 Conflict)</strong>
-                </button>
-              </div>
-            </section>
-          </div>
-        </div>
-      </div>
-
-      <!-- SUB-VISTA 4: BITÁCORA DE AUDITORÍA -->
+      <!-- SUB-VISTA 3: BITÁCORA DE AUDITORÍA -->
       <div id="admin-subview-auditoria" class="admin-subview flex-grow-1" hidden>
         <section class="joy-panel-card h-100 d-flex flex-column">
           <div class="control-card-header py-1 mb-1">
@@ -1416,6 +1361,6 @@
   </div>
 
   <!-- Punto de entrada modular ES6 -->
-  <script type="module" src="./assets/js/main.js?v=20261209-3"></script>
+  <script type="module" src="./assets/js/main.js?v=20261209-4"></script>
 </body>
 </html>

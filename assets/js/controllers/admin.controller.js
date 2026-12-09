@@ -1187,10 +1187,10 @@ export class AdminController {
 
     const allowedSubviews =
       this.currentRole === ROLES.ADMIN
-        ? ['unidades', 'demos', 'exhibicion', 'auditoria']
+        ? ['unidades', 'demos', 'auditoria']
         : this.currentRole === ROLES.USUARIO
         ? ['unidades', 'demos']
-        : ['exhibicion', 'unidades'];
+        : ['unidades'];
 
     return {
       currentRole: this.currentRole,
