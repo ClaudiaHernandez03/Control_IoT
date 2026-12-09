@@ -1216,7 +1216,7 @@ export class UiRenderer {
       this.elBtnModeAws.style.borderColor = armed ? 'rgba(52,211,153,0.55)' : 'transparent';
     }
     if (this.elVehicleHwPill && this.elVehicleHwDot && this.elVehicleHwText) {
-      if (armed && snapshot.wsOnline && snapshot.apiOnline) {
+      if (armed && snapshot.wsConnected && snapshot.apiAvailable) {
         this.elVehicleHwText.textContent = 'RED AWS (ESP8266)';
         this.elVehicleHwPill.style.borderColor = 'rgba(16,185,129,0.45)';
         this.elVehicleHwPill.style.color = '#34d399';
