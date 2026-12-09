@@ -606,13 +606,13 @@
         </div>
       </div>
 
-      <!-- MODALIDAD SENSORES (5.2): ORIENTACIÓN + GEMELO 3D + FUNCIONES DE CONTROL -->
-      <div id="control-sensors-deck" class="d-flex flex-column gap-2 my-2" hidden>
-        <div class="row g-3 align-items-stretch">
+      <!-- MODALIDAD SENSORES (5.2): ORIENTACIÓN + GEMELO 3D + FUNCIONES COMPACTAS (SIN SCROLL) -->
+      <div id="control-sensors-deck" class="d-flex flex-column gap-2 my-1" hidden>
+        <div class="row g-2 align-items-stretch">
           <!-- Izquierda: Orientación del Dispositivo -->
           <div class="col-12 col-lg-5">
-            <section class="joy-panel-card h-100 d-flex flex-column justify-content-between p-3" aria-label="Orientación del Dispositivo">
-              <div class="d-flex align-items-center justify-content-between mb-2">
+            <section class="joy-panel-card h-100 d-flex flex-column justify-content-between p-2 p-md-3" aria-label="Orientación del Dispositivo">
+              <div class="d-flex align-items-center justify-content-between mb-1">
                 <h2 class="section-title mb-0">
                   <i class="bi bi-crosshair text-purple-bright me-1" aria-hidden="true"></i>
                   Orientación del Dispositivo
@@ -622,38 +622,38 @@
                 </span>
               </div>
 
-              <div class="d-flex align-items-center justify-content-center my-2 py-2" aria-hidden="true">
-                <svg viewBox="0 0 120 96" width="120" height="96">
-                  <path d="M26 32 C16 42, 16 58, 26 68" fill="none" stroke="#a855f7" stroke-width="3" stroke-linecap="round"/>
-                  <polygon points="24,27 31,32 23,36" fill="#a855f7"/>
-                  <path d="M94 32 C104 42, 104 58, 94 68" fill="none" stroke="#a855f7" stroke-width="3" stroke-linecap="round"/>
-                  <polygon points="96,73 89,68 97,64" fill="#a855f7"/>
-                  <rect x="42" y="10" width="36" height="76" rx="7" fill="#17132c" stroke="#c084fc" stroke-width="2.6"/>
-                  <line x1="54" y1="16" x2="66" y2="16" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round"/>
-                  <circle cx="60" cy="48" r="11" fill="none" stroke="#c084fc" stroke-width="2"/>
-                  <circle cx="60" cy="48" r="3.5" fill="#a855f7"/>
-                  <line x1="60" y1="33" x2="60" y2="63" stroke="#a855f7" stroke-width="1.5"/>
-                  <line x1="45" y1="48" x2="75" y2="48" stroke="#a855f7" stroke-width="1.5"/>
+              <div class="d-flex align-items-center justify-content-center my-1" aria-hidden="true">
+                <svg viewBox="0 0 120 88" width="92" height="68">
+                  <path d="M26 28 C16 38, 16 52, 26 62" fill="none" stroke="#a855f7" stroke-width="3" stroke-linecap="round"/>
+                  <polygon points="24,23 31,28 23,32" fill="#a855f7"/>
+                  <path d="M94 28 C104 38, 104 52, 94 62" fill="none" stroke="#a855f7" stroke-width="3" stroke-linecap="round"/>
+                  <polygon points="96,67 89,62 97,58" fill="#a855f7"/>
+                  <rect x="42" y="8" width="36" height="70" rx="7" fill="#17132c" stroke="#c084fc" stroke-width="2.6"/>
+                  <line x1="54" y1="14" x2="66" y2="14" stroke="#8b5cf6" stroke-width="2" stroke-linecap="round"/>
+                  <circle cx="60" cy="43" r="10" fill="none" stroke="#c084fc" stroke-width="2"/>
+                  <circle cx="60" cy="43" r="3.2" fill="#a855f7"/>
+                  <line x1="60" y1="29" x2="60" y2="57" stroke="#a855f7" stroke-width="1.5"/>
+                  <line x1="46" y1="43" x2="74" y2="43" stroke="#a855f7" stroke-width="1.5"/>
                 </svg>
               </div>
 
-              <div class="row g-2">
+              <div class="row g-1 g-md-2">
                 <div class="col-4">
-                  <div class="p-2 rounded-3 text-center" style="background:rgba(168,85,247,0.08);border:1px solid rgba(168,85,247,0.28);">
-                    <div class="small text-secondary"><i class="bi bi-arrows-move me-1"></i>Inclinación X</div>
-                    <strong id="sensor-val-x" class="fs-6 font-monospace text-white">0.0°</strong>
+                  <div class="p-1 p-md-2 rounded-3 text-center" style="background:rgba(168,85,247,0.08);border:1px solid rgba(168,85,247,0.28);">
+                    <div class="text-secondary" style="font-size:0.7rem;">Inclinación X</div>
+                    <strong id="sensor-val-x" class="small font-monospace text-white">0.0°</strong>
                   </div>
                 </div>
                 <div class="col-4">
-                  <div class="p-2 rounded-3 text-center" style="background:rgba(168,85,247,0.08);border:1px solid rgba(168,85,247,0.28);">
-                    <div class="small text-secondary"><i class="bi bi-arrow-down-up me-1"></i>Inclinación Y</div>
-                    <strong id="sensor-val-y" class="fs-6 font-monospace text-white">0.0°</strong>
+                  <div class="p-1 p-md-2 rounded-3 text-center" style="background:rgba(168,85,247,0.08);border:1px solid rgba(168,85,247,0.28);">
+                    <div class="text-secondary" style="font-size:0.7rem;">Inclinación Y</div>
+                    <strong id="sensor-val-y" class="small font-monospace text-white">0.0°</strong>
                   </div>
                 </div>
                 <div class="col-4">
-                  <div class="p-2 rounded-3 text-center" style="background:rgba(168,85,247,0.08);border:1px solid rgba(168,85,247,0.28);">
-                    <div class="small text-secondary"><i class="bi bi-arrow-clockwise me-1"></i>Giro Z</div>
-                    <strong id="sensor-val-z" class="fs-6 font-monospace text-white">0.0°</strong>
+                  <div class="p-1 p-md-2 rounded-3 text-center" style="background:rgba(168,85,247,0.08);border:1px solid rgba(168,85,247,0.28);">
+                    <div class="text-secondary" style="font-size:0.7rem;">Giro Z</div>
+                    <strong id="sensor-val-z" class="small font-monospace text-white">0.0°</strong>
                   </div>
                 </div>
               </div>
@@ -662,53 +662,45 @@
 
           <!-- Derecha: Gemelo Digital 3D en Vivo -->
           <div class="col-12 col-lg-7">
-            <section class="joy-panel-card h-100 d-flex flex-column p-3" aria-label="Gemelo 3D en modo Sensores">
-              <div class="d-flex align-items-center justify-content-between mb-2">
+            <section class="joy-panel-card h-100 d-flex flex-column p-2 p-md-3" aria-label="Gemelo 3D en modo Sensores">
+              <div class="d-flex align-items-center justify-content-between mb-1">
                 <h2 class="section-title mb-0">
                   <i class="bi bi-box-seam-fill text-purple-bright me-1" aria-hidden="true"></i>
                   Gemelo 3D
                 </h2>
-                <span class="small text-secondary">Sincronizado en vivo</span>
+                <span class="small text-secondary">Brazo: mover teléfono arriba/abajo</span>
               </div>
-              <div id="twin-host-sensors" class="flex-grow-1 d-flex flex-column" style="min-height: 245px;"></div>
+              <div id="twin-host-sensors" class="flex-grow-1 d-flex flex-column" style="min-height: 165px;"></div>
             </section>
           </div>
         </div>
 
-        <!-- Funciones de Control por Sensores -->
-        <section class="joy-panel-card p-2 p-md-3" aria-label="Funciones de Control por Sensores">
-          <div class="small fw-semibold text-secondary mb-2">
-            <i class="bi bi-controller text-purple-bright me-1" aria-hidden="true"></i>Funciones de Control
-          </div>
-          <div class="row g-2">
-            <div class="col-4 col-md-2 d-grid">
-              <button type="button" class="btn btn-purple-primary active py-2 fw-semibold" data-sensor-submode="MOVER">
-                <i class="bi bi-arrows-move d-block fs-5 mb-1" aria-hidden="true"></i>Mover
+        <!-- Funciones de Control por Sensores (una sola fila compacta) -->
+        <section class="joy-panel-card p-2" aria-label="Funciones de Control por Sensores">
+          <div class="row g-1 g-md-2">
+            <div class="col d-grid">
+              <button type="button" class="btn btn-sm btn-purple-primary active py-1 fw-semibold" data-sensor-submode="MOVER">
+                <i class="bi bi-arrows-move d-block" aria-hidden="true"></i><span style="font-size:0.75rem;">Mover</span>
               </button>
             </div>
-            <div class="col-4 col-md-2 d-grid">
-              <button type="button" class="btn btn-outline-light py-2 fw-semibold" data-sensor-submode="GIRO">
-                <i class="bi bi-arrow-repeat d-block fs-5 mb-1" aria-hidden="true"></i>Giro
+            <div class="col d-grid">
+              <button type="button" class="btn btn-sm btn-outline-light py-1 fw-semibold" data-sensor-submode="GIRO">
+                <i class="bi bi-arrow-repeat d-block" aria-hidden="true"></i><span style="font-size:0.75rem;">Giro</span>
               </button>
             </div>
-            <div class="col-4 col-md-2 d-grid">
-              <button type="button" class="btn btn-outline-light py-2 fw-semibold" data-sensor-submode="BRAZO">
-                <i class="bi bi-wrench-adjustable d-block fs-5 mb-1" aria-hidden="true"></i>Brazo
+            <div class="col d-grid">
+              <button type="button" class="btn btn-sm btn-outline-light py-1 fw-semibold manual-cmd-btn" data-command-code="10">
+                <i class="bi bi-lightbulb-fill d-block" aria-hidden="true"></i><span style="font-size:0.75rem;">Luz</span>
               </button>
             </div>
-            <div class="col-4 col-md-2 d-grid">
-              <button type="button" class="btn btn-outline-light py-2 fw-semibold manual-cmd-btn" data-command-code="10">
-                <i class="bi bi-lightbulb-fill d-block fs-5 mb-1" aria-hidden="true"></i>Luz
+            <div class="col d-grid">
+              <button type="button" class="btn btn-sm btn-outline-light py-1 fw-semibold manual-cmd-btn" data-command-code="11">
+                <i class="bi bi-volume-up-fill d-block" aria-hidden="true"></i><span style="font-size:0.75rem;">Sonido</span>
               </button>
             </div>
-            <div class="col-4 col-md-2 d-grid">
-              <button type="button" class="btn btn-outline-light py-2 fw-semibold manual-cmd-btn" data-command-code="11">
-                <i class="bi bi-volume-up-fill d-block fs-5 mb-1" aria-hidden="true"></i>Sonido
-              </button>
-            </div>
-            <div class="col-4 col-md-2 d-grid">
-              <button type="button" class="btn btn-outline-light py-2 fw-semibold manual-cmd-btn" data-command-code="12">
-                <i class="bi bi-play-fill d-block fs-5 mb-1" aria-hidden="true"></i>Demo
+            <div class="col d-grid">
+              <button type="button" class="btn btn-sm btn-outline-light py-1 fw-semibold manual-cmd-btn" data-command-code="12">
+                <i class="bi bi-play-fill d-block" aria-hidden="true"></i><span style="font-size:0.75rem;">Demo</span>
               </button>
             </div>
           </div>
@@ -716,13 +708,13 @@
 
         <!-- Barra inferior: Calibrar / Equilibrar + DETENER -->
         <div class="row g-2">
-          <div class="col-12 col-md-6 d-grid">
-            <button type="button" id="btn-sensor-calibrate" class="btn btn-purple-outline py-2 fw-bold">
+          <div class="col-6 d-grid">
+            <button type="button" id="btn-sensor-calibrate" class="btn btn-sm btn-purple-outline py-2 fw-bold">
               <i class="bi bi-crosshair me-1" aria-hidden="true"></i>Calibrar / Equilibrar
             </button>
           </div>
-          <div class="col-12 col-md-6 d-grid">
-            <button type="button" id="btn-sensor-stop" class="btn btn-danger py-2 fw-bold">
+          <div class="col-6 d-grid">
+            <button type="button" id="btn-sensor-stop" class="btn btn-sm btn-danger py-2 fw-bold">
               <i class="bi bi-stop-fill me-1" aria-hidden="true"></i>DETENER
             </button>
           </div>
@@ -1477,6 +1469,6 @@
   </div>
 
   <!-- Punto de entrada modular ES6 -->
-  <script type="module" src="./assets/js/main.js?v=20261209-6"></script>
+  <script type="module" src="./assets/js/main.js?v=20261209-7"></script>
 </body>
 </html>

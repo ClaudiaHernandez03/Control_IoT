@@ -95,7 +95,7 @@ export class InputArbitrator {
   }
 
   setSensorSubMode(subMode) {
-    if (!['MOVER', 'GIRO', 'BRAZO'].includes(subMode)) return;
+    if (!['MOVER', 'GIRO'].includes(subMode)) return;
     if (this.sensorSubMode === subMode) return;
     this.sensorSubMode = subMode;
     this.lastGyroCode = null;
