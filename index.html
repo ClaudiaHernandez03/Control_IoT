@@ -243,7 +243,7 @@
         </button>
       </div>
 
-      <div class="row g-3 align-items-stretch rc-deck-zone my-auto">
+      <div class="row g-3 align-items-stretch rc-deck-zone">
         <!-- COLUMNA IZQUIERDA: JOYSTICK IZQUIERDO (50% en móvil para verse lado a lado sin deslizar) -->
         <div class="col-6 col-lg-4 order-2 order-lg-1">
           <section class="joy-panel-card h-100 d-flex flex-column justify-content-between" aria-labelledby="heading-joystick-left">
@@ -353,7 +353,7 @@
 
         <!-- COLUMNA CENTRAL: SELECTOR DE VEHÍCULO + EXCAVADORA + DETENER + FUNCIONES (Arriba en móvil, al centro en escritorio) -->
         <div class="col-12 col-lg-4 order-1 order-lg-2 d-flex flex-column justify-content-between">
-          <section class="center-cockpit-column h-100 d-flex flex-column justify-content-between" aria-label="Consola central del vehículo">
+          <section class="center-cockpit-column h-100 d-flex flex-column justify-content-between gap-2" aria-label="Consola central del vehículo">
             <!-- Selector Superior de Vehículo -->
             <div class="text-center">
               <div class="vehicle-selector-caption">Vehículo seleccionado</div>
@@ -377,7 +377,7 @@
             </div>
 
             <!-- Gemelo Digital 3D en Vivo (con respaldo visual si WebGL no está disponible) -->
-            <div class="excavator-showcase twin-mini-stage my-1">
+            <div class="excavator-showcase twin-mini-stage flex-grow-1">
               <div id="twin-mini-slot" class="twin-mini-slot" aria-label="Vista en vivo del Gemelo Digital 3D">
                 <img
                   src="./assets/excavadora-hero.png"
