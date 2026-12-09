@@ -42,12 +42,12 @@ main,
 
 html,
 body {
-  height: 100dvh;
-  max-height: 100dvh;
+  min-height: 100dvh;
   background-color: var(--bg-obsidian);
   color: var(--text-primary);
   font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
-  overflow: hidden !important;
+  overflow-x: hidden;
+  overflow-y: auto;
   -webkit-font-smoothing: antialiased;
   -webkit-touch-callout: none;
   user-select: none;
@@ -1284,9 +1284,9 @@ body {
 .twin-full-stage {
   position: relative;
   width: 100%;
-  min-height: 360px;
-  height: 54vh;
-  max-height: 620px;
+  min-height: 280px;
+  height: clamp(280px, 46vh, 520px);
+  max-height: 540px;
   background: radial-gradient(circle at 50% 60%, rgba(124, 58, 237, 0.14), #060811 85%);
   border: 1px solid rgba(168, 85, 247, 0.35);
   border-radius: 0.85rem;
