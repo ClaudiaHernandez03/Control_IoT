@@ -206,8 +206,8 @@
     <!-- VENTANA 1 (INDEPENDIENTE): CONTROL (4.1 — DOBLE JOYSTICK + DETENER + FUNCIONES) -->
     <!-- ===================================================================== -->
     <div id="view-control" class="view-section active-view flex-grow-1" role="tabpanel">
-      <!-- Barra superior centrada de Control: Modalidades con icono + nombre completo + Modo DEMO/REAL -->
-      <div class="twin-safety-bar d-flex flex-wrap align-items-center justify-content-center gap-2 mb-2 px-2">
+      <!-- Barra superior de Control: Modalidades (izq) · Vehículo (centro) · Modo DEMO/REAL (der) -->
+      <div class="twin-safety-bar d-flex flex-wrap align-items-center justify-content-between gap-3 mb-2 px-1">
         <div class="btn-group btn-group-sm flex-wrap" role="group" aria-label="Modalidad de entrada activa">
           <button type="button" class="btn btn-purple-primary active d-inline-flex align-items-center gap-2 px-3 py-1" data-input-source="JOYSTICK" title="Control por Joystick">
             <i class="bi bi-joystick" aria-hidden="true"></i>
@@ -227,20 +227,41 @@
           </button>
         </div>
 
-        <button
-          type="button"
-          id="btn-toggle-real-mode"
-          class="btn btn-sm btn-outline-warning fw-bold d-inline-flex align-items-center gap-1 px-3 py-1"
-          title="DEMO Local es el modo seguro predeterminado. Armar REAL requiere API y WSS en línea."
-        >
-          <i class="bi bi-shield-lock-fill" aria-hidden="true"></i>
-          <span id="real-mode-btn-label">DEMO Local (Seguro) · Armar REAL</span>
-        </button>
+        <!-- Selector de Vehículo en el centro -->
+        <div class="d-flex align-items-center justify-content-center gap-2">
+          <button type="button" class="veh-arrow-btn" aria-label="Vehículo anterior">
+            <i class="bi bi-chevron-left" aria-hidden="true"></i>
+          </button>
+          <div class="veh-picker-pill">
+            <svg viewBox="0 0 32 22" width="22" height="15" class="me-1" aria-hidden="true">
+              <rect x="11" y="15" width="17" height="5" rx="2.5" fill="#a855f7"/>
+              <path d="M13 15 L26 15 L25 8 L17 8 Z" fill="#c084fc"/>
+              <path d="M14 10 L7 3 L3 7 L6 13" fill="none" stroke="#c084fc" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            <span class="fw-bold text-white" id="vehicle-model">Excavadora CAT-320</span>
+            <i class="bi bi-chevron-down text-secondary ms-2 small" aria-hidden="true"></i>
+          </div>
+          <button type="button" class="veh-arrow-btn" aria-label="Siguiente vehículo">
+            <i class="bi bi-chevron-right" aria-hidden="true"></i>
+          </button>
+        </div>
 
-        <div id="input-arbitrator-status" class="small text-secondary" hidden></div>
-        <button type="button" id="btn-confirm-voice" class="btn btn-sm btn-success fw-bold" hidden>
-          <i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>Confirmar voz
-        </button>
+        <div class="d-flex align-items-center gap-2">
+          <button
+            type="button"
+            id="btn-toggle-real-mode"
+            class="btn btn-sm btn-outline-warning fw-bold d-inline-flex align-items-center gap-1 px-3 py-1"
+            title="DEMO Local es el modo seguro predeterminado. Armar REAL requiere API y WSS en línea."
+          >
+            <i class="bi bi-shield-lock-fill" aria-hidden="true"></i>
+            <span id="real-mode-btn-label">DEMO Local (Seguro) · Armar REAL</span>
+          </button>
+
+          <div id="input-arbitrator-status" class="small text-secondary" hidden></div>
+          <button type="button" id="btn-confirm-voice" class="btn btn-sm btn-success fw-bold" hidden>
+            <i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>Confirmar voz
+          </button>
+        </div>
       </div>
 
       <div class="row g-3 align-items-stretch rc-deck-zone">
@@ -354,28 +375,6 @@
         <!-- COLUMNA CENTRAL: SELECTOR DE VEHÍCULO + EXCAVADORA + DETENER + FUNCIONES (Arriba en móvil, al centro en escritorio) -->
         <div class="col-12 col-lg-4 order-1 order-lg-2 d-flex flex-column justify-content-between">
           <section class="center-cockpit-column h-100 d-flex flex-column justify-content-between gap-2" aria-label="Consola central del vehículo">
-            <!-- Selector Superior de Vehículo -->
-            <div class="text-center">
-              <div class="vehicle-selector-caption">Vehículo seleccionado</div>
-              <div class="d-flex align-items-center justify-content-center gap-2">
-                <button type="button" class="veh-arrow-btn" aria-label="Vehículo anterior">
-                  <i class="bi bi-chevron-left" aria-hidden="true"></i>
-                </button>
-                <div class="veh-picker-pill">
-                  <svg viewBox="0 0 32 22" width="22" height="15" class="me-1" aria-hidden="true">
-                    <rect x="11" y="15" width="17" height="5" rx="2.5" fill="#a855f7"/>
-                    <path d="M13 15 L26 15 L25 8 L17 8 Z" fill="#c084fc"/>
-                    <path d="M14 10 L7 3 L3 7 L6 13" fill="none" stroke="#c084fc" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-                  </svg>
-                  <span class="fw-bold text-white" id="vehicle-model">Excavadora CAT-320</span>
-                  <i class="bi bi-chevron-down text-secondary ms-2 small" aria-hidden="true"></i>
-                </div>
-                <button type="button" class="veh-arrow-btn" aria-label="Siguiente vehículo">
-                  <i class="bi bi-chevron-right" aria-hidden="true"></i>
-                </button>
-              </div>
-            </div>
-
             <!-- Gemelo Digital 3D en Vivo (con respaldo visual si WebGL no está disponible) -->
             <div class="excavator-showcase twin-mini-stage flex-grow-1">
               <div id="twin-mini-slot" class="twin-mini-slot" aria-label="Vista en vivo del Gemelo Digital 3D">
