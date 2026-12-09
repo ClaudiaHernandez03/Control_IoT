@@ -299,8 +299,7 @@ export class GesturesModality {
 
     landmarksList.forEach((lm, idx) => {
       const mpLabel = handednessList[idx]?.[0]?.categoryName || 'Right';
-      // En vista espejo frontal, la etiqueta MediaPipe invertida coincide con la mano física del usuario
-      const physicalRole = mpLabel === 'Right' ? 'Left' : 'Right';
+      const physicalRole = mpLabel;
       this.#drawLandmarks(lm);
       const parsed = interpretHand(lm, physicalRole);
       if (parsed && (!chosenCmd || (chosenCmd.isStop && !parsed.isStop))) {
