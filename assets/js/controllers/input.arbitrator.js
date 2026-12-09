@@ -19,17 +19,18 @@ export const INPUT_SOURCES = Object.freeze({
 });
 
 const VOICE_COMMAND_MAP = [
-  { pattern: /\b(avanzar|adelante)\b/i, code: 9, label: 'Avanzar' },
-  { pattern: /\b(retroceder|atras|atrás|reversa)\b/i, code: 11, label: 'Retroceder' },
-  { pattern: /\b(izquierda|doblar izquierda)\b/i, code: 2, label: 'Girar izquierda' },
+  { pattern: /\b(avanzar|adelante)\b/i, code: 1, label: 'Avanzar' },
+  { pattern: /\b(retroceder|atras|atrás|reversa)\b/i, code: 2, label: 'Retroceder' },
+  { pattern: /\b(izquierda|doblar izquierda)\b/i, code: 3, label: 'Girar izquierda' },
   { pattern: /\b(derecha|doblar derecha)\b/i, code: 4, label: 'Girar derecha' },
-  { pattern: /\b(subir brazo|brazo arriba|arriba)\b/i, code: 1, label: 'Brazo arriba' },
-  { pattern: /\b(bajar brazo|brazo abajo|abajo)\b/i, code: 3, label: 'Brazo abajo' },
-  { pattern: /\b(torre izquierda)\b/i, code: 10, label: 'Torre izquierda' },
-  { pattern: /\b(torre derecha)\b/i, code: 12, label: 'Torre derecha' },
-  { pattern: /\b(luz|luces)\b/i, code: 8, label: 'Luz' },
-  { pattern: /\b(sonido|claxon|bocina)\b/i, code: 6, label: 'Sonido' },
-  { pattern: /\b(velocidad)\b/i, code: 5, label: 'Velocidad' },
+  { pattern: /\b(subir brazo|brazo arriba|arriba)\b/i, code: 5, label: 'Brazo arriba' },
+  { pattern: /\b(bajar brazo|brazo abajo|abajo)\b/i, code: 6, label: 'Brazo abajo' },
+  { pattern: /\b(torre izquierda)\b/i, code: 7, label: 'Torre izquierda' },
+  { pattern: /\b(torre derecha)\b/i, code: 8, label: 'Torre derecha' },
+  { pattern: /\b(velocidad)\b/i, code: 9, label: 'Velocidad' },
+  { pattern: /\b(luz|luces)\b/i, code: 10, label: 'Luz' },
+  { pattern: /\b(sonido|claxon|bocina)\b/i, code: 11, label: 'Sonido' },
+  { pattern: /\b(demo)\b/i, code: 12, label: 'Demo' },
   { pattern: /\b(detener|alto|para|stop)\b/i, code: 0, label: 'DETENER' }
 ];
 
@@ -123,13 +124,13 @@ export class InputArbitrator {
       let label = 'NEUTRAL';
 
       if (beta < -18) {
-        code = 9;
+        code = 1;
         label = 'Avanzar (Giroscopio)';
       } else if (beta > 22) {
-        code = 11;
+        code = 2;
         label = 'Retroceder (Giroscopio)';
       } else if (gamma < -20) {
-        code = 2;
+        code = 3;
         label = 'Girar izquierda (Giroscopio)';
       } else if (gamma > 20) {
         code = 4;

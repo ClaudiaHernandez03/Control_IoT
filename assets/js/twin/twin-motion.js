@@ -70,18 +70,18 @@ export class TwinMotionEngine {
     const numericCode = Number(code);
     if (!Number.isFinite(numericCode)) return;
 
-    if (numericCode === 5) {
+    if (numericCode === 9) {
       this.state.speedLevel =
         this.state.speedLevel === 1 ? 1.6 : this.state.speedLevel > 1 ? 0.65 : 1;
       return;
     }
 
-    if (numericCode === 6) {
+    if (numericCode === 11) {
       this.state.hornPulse = 1.0;
       return;
     }
 
-    if (numericCode === 8) {
+    if (numericCode === 10) {
       this.state.lightsOn = !this.state.lightsOn;
       return;
     }
@@ -129,15 +129,15 @@ export class TwinMotionEngine {
     let vR = 0;
 
     switch (cmd) {
-      case 9: // Avanzar
+      case 1: // Avanzar
         vL = trackWheelSpeed;
         vR = trackWheelSpeed;
         break;
-      case 11: // Retroceder
+      case 2: // Retroceder
         vL = -trackWheelSpeed;
         vR = -trackWheelSpeed;
         break;
-      case 2: // Girar izquierda (oruga izq atrás, der adelante)
+      case 3: // Girar izquierda (oruga izq atrás, der adelante)
         vL = -trackWheelSpeed * 0.75;
         vR = trackWheelSpeed * 0.75;
         break;
@@ -145,7 +145,7 @@ export class TwinMotionEngine {
         vL = trackWheelSpeed * 0.75;
         vR = -trackWheelSpeed * 0.75;
         break;
-      case 1: { // Brazo arriba
+      case 5: { // Brazo arriba
         const nextBoom = this.state.boomAngle - armSpeed * dt;
         this.state.boomAngle = clamp(nextBoom, JOINT_LIMITS.BOOM_MIN_RAD, JOINT_LIMITS.BOOM_MAX_RAD);
         this.state.stickAngle = clamp(this.state.stickAngle - armSpeed * 0.55 * dt, JOINT_LIMITS.STICK_MIN_RAD, JOINT_LIMITS.STICK_MAX_RAD);
@@ -156,7 +156,7 @@ export class TwinMotionEngine {
         }
         break;
       }
-      case 3: { // Brazo abajo
+      case 6: { // Brazo abajo
         const nextBoom = this.state.boomAngle + armSpeed * dt;
         this.state.boomAngle = clamp(nextBoom, JOINT_LIMITS.BOOM_MIN_RAD, JOINT_LIMITS.BOOM_MAX_RAD);
         this.state.stickAngle = clamp(this.state.stickAngle + armSpeed * 0.55 * dt, JOINT_LIMITS.STICK_MIN_RAD, JOINT_LIMITS.STICK_MAX_RAD);
@@ -167,7 +167,7 @@ export class TwinMotionEngine {
         }
         break;
       }
-      case 10: { // Girar torre izquierda (+155° máx)
+      case 7: { // Girar torre izquierda (+155° máx)
         const nextTurret = this.state.turretYaw + turretSpeed * dt;
         this.state.turretYaw = clamp(nextTurret, JOINT_LIMITS.TURRET_MIN_RAD, JOINT_LIMITS.TURRET_MAX_RAD);
         if (nextTurret >= JOINT_LIMITS.TURRET_MAX_RAD) {
@@ -176,7 +176,7 @@ export class TwinMotionEngine {
         }
         break;
       }
-      case 12: { // Girar torre derecha (-155° máx)
+      case 8: { // Girar torre derecha (-155° máx)
         const nextTurret = this.state.turretYaw - turretSpeed * dt;
         this.state.turretYaw = clamp(nextTurret, JOINT_LIMITS.TURRET_MIN_RAD, JOINT_LIMITS.TURRET_MAX_RAD);
         if (nextTurret <= JOINT_LIMITS.TURRET_MIN_RAD) {

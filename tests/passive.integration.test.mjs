@@ -37,14 +37,14 @@ console.log('===================================================================
 console.log('[1/4] Verificando configuración de endpoints y validadores de contrato...');
 
 assert.equal(APP_CONFIG.VEHICLE_ID, 1, 'El ID del vehículo debe ser 1');
-assert.equal(APP_CONFIG.JOYSTICK_CODES.UP, 9, 'AVANZAR debe ser código 9');
-assert.equal(APP_CONFIG.JOYSTICK_CODES.DOWN, 11, 'RETROCEDER debe ser código 11');
-assert.equal(APP_CONFIG.JOYSTICK_CODES.LEFT, 2, 'IZQUIERDA debe ser código 2');
+assert.equal(APP_CONFIG.JOYSTICK_CODES.UP, 1, 'AVANZAR debe ser código 1');
+assert.equal(APP_CONFIG.JOYSTICK_CODES.DOWN, 2, 'RETROCEDER debe ser código 2');
+assert.equal(APP_CONFIG.JOYSTICK_CODES.LEFT, 3, 'IZQUIERDA debe ser código 3');
 assert.equal(APP_CONFIG.JOYSTICK_CODES.RIGHT, 4, 'DERECHA debe ser código 4');
-assert.equal(APP_CONFIG.RIGHT_JOYSTICK_CODES.UP, 1, 'BRAZO ARRIBA debe ser código 1');
-assert.equal(APP_CONFIG.RIGHT_JOYSTICK_CODES.DOWN, 3, 'BRAZO ABAJO debe ser código 3');
-assert.equal(APP_CONFIG.RIGHT_JOYSTICK_CODES.LEFT, 10, 'TORRE IZQUIERDA debe ser código 10');
-assert.equal(APP_CONFIG.RIGHT_JOYSTICK_CODES.RIGHT, 12, 'TORRE DERECHA debe ser código 12');
+assert.equal(APP_CONFIG.RIGHT_JOYSTICK_CODES.UP, 5, 'BRAZO ARRIBA debe ser código 5');
+assert.equal(APP_CONFIG.RIGHT_JOYSTICK_CODES.DOWN, 6, 'BRAZO ABAJO debe ser código 6');
+assert.equal(APP_CONFIG.RIGHT_JOYSTICK_CODES.LEFT, 7, 'TORRE IZQUIERDA debe ser código 7');
+assert.equal(APP_CONFIG.RIGHT_JOYSTICK_CODES.RIGHT, 8, 'TORRE DERECHA debe ser código 8');
 assert.equal(APP_CONFIG.STOP_CATALOG_CODE, null, 'No debe inventarse un código 0 para DETENER');
 
 assert.equal(
@@ -123,17 +123,18 @@ const mockApiService = {
 };
 
 const mockCatalog = [
-  { id_comando: 1, codigo: 1, nombre: 'Mover brazo arriba', activo: 1 },
-  { id_comando: 2, codigo: 2, nombre: 'Girar izquierda', activo: 1 },
-  { id_comando: 3, codigo: 3, nombre: 'Mover brazo abajo', activo: 1 },
+  { id_comando: 1, codigo: 1, nombre: 'Avanzar', activo: 1 },
+  { id_comando: 2, codigo: 2, nombre: 'Retroceder', activo: 1 },
+  { id_comando: 3, codigo: 3, nombre: 'Girar izquierda', activo: 1 },
   { id_comando: 4, codigo: 4, nombre: 'Girar derecha', activo: 1 },
-  { id_comando: 5, codigo: 5, nombre: 'Velocidad', activo: 1 },
-  { id_comando: 6, codigo: 6, nombre: 'Sonido', activo: 1 },
-  { id_comando: 8, codigo: 8, nombre: 'Luz', activo: 1 },
-  { id_comando: 9, codigo: 9, nombre: 'Avanzar', activo: 1 },
-  { id_comando: 10, codigo: 10, nombre: 'Girar torre izquierda', activo: 1 },
-  { id_comando: 11, codigo: 11, nombre: 'Retroceder', activo: 1 },
-  { id_comando: 12, codigo: 12, nombre: 'Girar torre derecha', activo: 1 }
+  { id_comando: 5, codigo: 5, nombre: 'Mover brazo arriba', activo: 1 },
+  { id_comando: 6, codigo: 6, nombre: 'Mover brazo abajo', activo: 1 },
+  { id_comando: 7, codigo: 7, nombre: 'Girar torre izquierda', activo: 1 },
+  { id_comando: 8, codigo: 8, nombre: 'Girar torre derecha', activo: 1 },
+  { id_comando: 9, codigo: 9, nombre: 'Velocidad', activo: 1 },
+  { id_comando: 10, codigo: 10, nombre: 'Luz', activo: 1 },
+  { id_comando: 11, codigo: 11, nombre: 'Sonido', activo: 1 },
+  { id_comando: 12, codigo: 12, nombre: 'Demo', activo: 1 }
 ];
 
 let demoActiveSim = false;
@@ -148,10 +149,10 @@ const dispatcher = new CommandDispatcher({
 });
 dispatcher.setCatalog(mockCatalog);
 
-// Simular 3 movimientos en la misma dirección UP (código 9): solo debe disparar 1 POST en mock
-await dispatcher.handleJoystickTransition(9, 'POINTER_MOVE');
-await dispatcher.handleJoystickTransition(9, 'POINTER_MOVE');
-await dispatcher.handleJoystickTransition(9, 'POINTER_MOVE');
+// Simular 3 movimientos en la misma dirección UP (código 1): solo debe disparar 1 POST en mock
+await dispatcher.handleJoystickTransition(1, 'POINTER_MOVE');
+await dispatcher.handleJoystickTransition(1, 'POINTER_MOVE');
+await dispatcher.handleJoystickTransition(1, 'POINTER_MOVE');
 assert.equal(mockPostCalls.length, 1, 'El joystick no debe duplicar POST en la misma dirección');
 
 // Simular retorno a neutral: NO debe enviar código 0 inexistente
@@ -244,17 +245,17 @@ assert.equal(monCtrl.getSnapshot().historyRows.length, 10, 'Los pasos de DEMO no
 // Simular 4.3 Administración: Roles, aislamiento BOLA/IDOR y sesión temporal de exhibición
 const adminCtrl = new AdminController({ apiService: mockApiService });
 adminCtrl.setRole(ROLES.USUARIO, 102); // Comprador B (#102) intentando operar Unidad #1 (que pertenece a Comprador A #101)
-const bolaCheck = adminCtrl.authorizeVehicleOperation(1, 9);
+const bolaCheck = adminCtrl.authorizeVehicleOperation(1, 1);
 assert.equal(bolaCheck.allowed, false, 'Usuario B no debe poder operar unidad de Usuario A (BOLA/IDOR)');
 
 adminCtrl.setRole(ROLES.INVITADO);
-const guestNoSession = adminCtrl.authorizeVehicleOperation(1, 9);
+const guestNoSession = adminCtrl.authorizeVehicleOperation(1, 1);
 assert.equal(guestNoSession.allowed, false, 'Invitado sin sesión activa no debe poder operar');
 adminCtrl.startGuestExhibitionSession();
-const guestAllowedCmd = adminCtrl.authorizeVehicleOperation(1, 9);
-assert.equal(guestAllowedCmd.allowed, true, 'Invitado con sesión activa puede probar tracción básica (#9)');
-const guestRestrictedCmd = adminCtrl.authorizeVehicleOperation(1, 1);
-assert.equal(guestRestrictedCmd.allowed, false, 'Invitado no puede usar comandos restringidos (#1 Brazo)');
+const guestAllowedCmd = adminCtrl.authorizeVehicleOperation(1, 1);
+assert.equal(guestAllowedCmd.allowed, true, 'Invitado con sesión activa puede probar tracción básica (#1)');
+const guestRestrictedCmd = adminCtrl.authorizeVehicleOperation(1, 5);
+assert.equal(guestRestrictedCmd.allowed, false, 'Invitado no puede usar comandos restringidos (#5 Brazo)');
 await adminCtrl.endGuestExhibitionSession('TEST_END');
 
 console.log('  ✓ Simulaciones de 4.1 Control (2 Joysticks), 4.2 Monitoreo (10 registros) y 4.3 Administración (RBAC/BOLA) superadas.\n');

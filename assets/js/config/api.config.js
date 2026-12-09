@@ -72,29 +72,29 @@ export const APP_CONFIG = Object.freeze({
 
   // Joystick Izquierdo: Tracción / Orugas
   JOYSTICK_CODES: Object.freeze({
-    UP: 9,      // Avanzar
-    DOWN: 11,   // Retroceder
-    LEFT: 2,    // Girar izquierda
+    UP: 1,      // Avanzar
+    DOWN: 2,    // Retroceder
+    LEFT: 3,    // Girar izquierda
     RIGHT: 4    // Girar derecha
   }),
 
   // Joystick Derecho: Brazo Hidráulico y Rotación de Torre
   RIGHT_JOYSTICK_CODES: Object.freeze({
-    UP: 1,      // Mover brazo arriba
-    DOWN: 3,    // Mover brazo abajo
-    LEFT: 10,   // Girar torre izquierda
-    RIGHT: 12   // Girar torre derecha
+    UP: 5,      // Mover brazo arriba
+    DOWN: 6,    // Mover brazo abajo
+    LEFT: 7,    // Girar torre izquierda
+    RIGHT: 8    // Girar torre derecha
   }),
 
   // Controles secundarios y auxiliares del catálogo
   SECONDARY_CODES: Object.freeze({
-    ARM_UP: 1,
-    ARM_DOWN: 3,
-    TURRET_LEFT: 10,
-    TURRET_RIGHT: 12,
-    SPEED: 5,
-    SOUND: 6,
-    LIGHT: 8
+    ARM_UP: 5,
+    ARM_DOWN: 6,
+    TURRET_LEFT: 7,
+    TURRET_RIGHT: 8,
+    SPEED: 9,
+    LIGHT: 10,
+    SOUND: 11
   }),
 
   STOP_CATALOG_CODE: null

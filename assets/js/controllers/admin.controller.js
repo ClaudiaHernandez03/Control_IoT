@@ -119,7 +119,7 @@ export class AdminController {
       vehicleId: 1,
       remainingSeconds: 0,
       holderId: null,
-      allowedCodes: [9, 11, 2, 4, 8] // Orugas + Luz en modo exhibición seguro
+      allowedCodes: [1, 2, 3, 4, 10] // Orugas + Luz en modo exhibición seguro
     };
     this.guestTimerId = null;
 
