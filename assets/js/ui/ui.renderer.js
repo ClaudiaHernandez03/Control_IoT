@@ -586,18 +586,25 @@ export class UiRenderer {
     // Restringir ventanas superiores según rol autenticado
     let activeNavAllowed = true;
     let activeNavKey = 'control';
+    let visibleNavCount = 0;
     document.querySelectorAll('[data-nav-view]').forEach((navBtn) => {
       const viewKey = navBtn.getAttribute('data-nav-view');
       const allowed = allowedNavViews.includes(viewKey);
-      navBtn.hidden = !allowed;
+      const hideForGuest = role === ROLES.INVITADO && viewKey === 'control';
+      navBtn.hidden = !allowed || hideForGuest;
       navBtn.disabled = !allowed;
+      if (!navBtn.hidden) visibleNavCount += 1;
       if (navBtn.classList.contains('active')) {
         activeNavKey = viewKey;
         activeNavAllowed = allowed;
       }
     });
+    const navStrip = document.querySelector('.cat-nav-tabs, [role="tablist"]');
+    if (navStrip) {
+      navStrip.hidden = visibleNavCount === 0;
+    }
     if (!activeNavAllowed && activeNavKey !== 'control') {
-      document.querySelector('[data-nav-view="control"]')?.click();
+      this.switchView('control');
     }
 
     if (this.elHeaderRoleBadge) {
