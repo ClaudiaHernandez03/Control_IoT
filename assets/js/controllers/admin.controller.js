@@ -91,8 +91,10 @@ export class AdminController {
     this.onDemosChanged = onDemosChanged;
     this.onEmergencyStop = onEmergencyStop;
 
-    this.currentRole = ROLES.ADMIN;
-    this.currentBuyerId = 101; // Comprador A por defecto al elegir rol USUARIO
+    this.currentRole = ROLES.INVITADO;
+    this.authenticatedUser = null;
+    this.sessionToken = null;
+    this.currentBuyerId = 101;
     this.adminSupportConsent = true; // Consentimiento explícito de soporte técnico
 
     this.models = [...DEFAULT_COMMERCIAL_MODELS];
@@ -219,58 +221,119 @@ export class AdminController {
   }
 
   /**
-   * Cambia el rol activo (`ADMIN`, `USUARIO`, `INVITADO`) para evaluación individual o en equipos de 3.
-   * @param {'ADMIN'|'USUARIO'|'INVITADO'} nextRole
-   * @param {number} [buyerId]
+   * Aplica una sesión autenticada verificada por `POST /api/auth/login`.
    */
-  setRole(nextRole, buyerId = null) {
-    if (!Object.values(ROLES).includes(nextRole)) return;
+  applyAuthenticatedSession({ usuario, token_sesion } = {}) {
+    if (!usuario || !usuario.rol) return false;
+    const role = String(usuario.rol).trim().toUpperCase();
+    if (!Object.values(ROLES).includes(role)) return false;
+
+    if (role === ROLES.INVITADO) {
+      this.authenticatedUser = null;
+      this.sessionToken = null;
+      this.currentRole = ROLES.INVITADO;
+    } else {
+      this.authenticatedUser = { ...usuario };
+      this.sessionToken = token_sesion || null;
+      this.currentRole = role;
+      if (role === ROLES.USUARIO && usuario.id_usuario) {
+        this.currentBuyerId = Number(usuario.id_usuario);
+      }
+    }
+
+    this.recordAudit(
+      usuario.nombre || role,
+      'LOGIN_AUTENTICADO',
+      `Rol ${this.currentRole}`,
+      '200 OK · Acceso autorizado por credenciales'
+    );
+    this.emitState();
+    this.emitFeedback({
+      type: 'success',
+      title: `Sesión iniciada: ${usuario.nombre || role}`,
+      message:
+        this.currentRole === ROLES.ADMIN
+          ? 'Acceso completo habilitado (Control, Gemelo 3D, Monitoreo y Administración).'
+          : this.currentRole === ROLES.USUARIO
+          ? `Acceso habilitado a tus unidades asignadas (#${this.currentBuyerId}), Control, Gemelo 3D, Monitoreo y tus DEMOs.`
+          : 'Modo Invitado activo.'
+    });
+    return true;
+  }
+
+  /**
+   * Cierra sesión y regresa estrictamente al modo Invitado.
+   */
+  async logoutSession() {
+    const prevActor = this.authenticatedUser?.nombre || this.currentRole;
+    const token = this.sessionToken;
+    this.authenticatedUser = null;
+    this.sessionToken = null;
+    this.currentRole = ROLES.INVITADO;
+
+    if (token && typeof this.apiService.logoutUser === 'function') {
+      try {
+        await this.apiService.logoutUser(token);
+      } catch {
+        // Continuar con cierre local aunque falle red
+      }
+    }
+
+    this.recordAudit(prevActor, 'LOGOUT_SESION', 'Retorno a modo Invitado', 'OK');
+    this.emitState();
+    this.emitFeedback({
+      type: 'info',
+      title: 'Sesión cerrada',
+      message: 'Regresaste a la vista pública de Invitado. Inicia sesión para acceder como Usuario o Administrador.'
+    });
+  }
+
+  /**
+   * Bloquea el cambio libre de rol sin credenciales. Solo permite transición interna desde login/logout.
+   */
+  setRole(nextRole, buyerId = null, { fromAuth = false } = {}) {
+    if (!fromAuth) {
+      this.recordAudit(
+        this.authenticatedUser?.nombre || this.currentRole,
+        'CAMBIO_ROL_BLOQUEADO_SIN_CREDENCIALES',
+        `Intento -> ${nextRole}`,
+        'DENEGADO 403 · Requiere iniciar sesión con credenciales'
+      );
+      this.emitFeedback({
+        type: 'warning',
+        title: 'Autenticación obligatoria',
+        message: 'No puedes cambiar de rol directamente. Usa "Iniciar sesión" o "Cerrar sesión" con tus credenciales.'
+      });
+      return false;
+    }
+
+    if (!Object.values(ROLES).includes(nextRole)) return false;
     this.currentRole = nextRole;
     if (buyerId) {
       this.currentBuyerId = Number(buyerId);
     }
-
-    const roleLabel =
-      nextRole === ROLES.ADMIN
-        ? 'Administrador (Empresa)'
-        : nextRole === ROLES.USUARIO
-        ? `Usuario Comprador (#${this.currentBuyerId})`
-        : 'Invitado (Prospecto)';
-
-    this.recordAudit(roleLabel, 'CAMBIO_ROL', `Vista activa -> ${roleLabel}`, 'OK');
     this.emitState();
-    this.emitFeedback({
-      type: 'info',
-      title: `Rol activo: ${roleLabel}`,
-      message:
-        nextRole === ROLES.ADMIN
-          ? 'Gestión completa de inventario, clientes, asignaciones y editor de DEMOs habilitada.'
-          : nextRole === ROLES.USUARIO
-          ? 'Acceso aislado a "Mis Vehículos", control, monitoreo y editor de DEMOs propias.'
-          : 'Modo exhibición: consulta de catálogo público y prueba temporal de 60s con reserva exclusiva.'
-    });
+    return true;
   }
 
-  setBuyerAccount(buyerId) {
+  setBuyerAccount(buyerId, { fromAuth = false } = {}) {
+    if (!fromAuth) {
+      this.recordAudit(
+        this.authenticatedUser?.nombre || this.currentRole,
+        'CAMBIO_CUENTA_BLOQUEADO_SIN_CREDENCIALES',
+        `Intento -> #${buyerId}`,
+        'DENEGADO 403 · Requiere iniciar sesión con credenciales'
+      );
+      this.emitFeedback({
+        type: 'warning',
+        title: 'Autenticación obligatoria',
+        message: 'Cada comprador solo puede entrar con su propia cuenta y contraseña.'
+      });
+      return false;
+    }
     this.currentBuyerId = Number(buyerId) || 101;
-    const buyer = this.clients.find((c) => Number(c.id_cliente) === Number(this.currentBuyerId));
-    const buyerName = buyer ? buyer.nombre : `Comprador #${this.currentBuyerId}`;
-    this.recordAudit(
-      `USUARIO #${this.currentBuyerId}`,
-      'CAMBIO_CUENTA_COMPRADOR',
-      buyerName,
-      this.isCurrentBuyerOwnerOf(APP_CONFIG.VEHICLE_ID)
-        ? 'OK · Propietario de Excavadora #1'
-        : 'Aislamiento BOLA/IDOR · Sin permiso sobre Excavadora #1'
-    );
     this.emitState();
-    this.emitFeedback({
-      type: this.isCurrentBuyerOwnerOf(APP_CONFIG.VEHICLE_ID) ? 'info' : 'warning',
-      title: `Cuenta activa: ${buyerName}`,
-      message: this.isCurrentBuyerOwnerOf(APP_CONFIG.VEHICLE_ID)
-        ? 'Tienes acceso completo a Control, Monitoreo y Editor DEMO de tu Excavadora #1.'
-        : 'Aislamiento BOLA/IDOR activo: Esta cuenta NO es propietaria de la Excavadora #1 (Control y Editor DEMO bloqueados con 403).'
-    });
+    return true;
   }
 
   setAdminSupportConsent(enabled) {
@@ -374,7 +437,7 @@ export class AdminController {
         );
         return {
           allowed: false,
-          reason: `403 Comando restringido en exhibición: El Invitado solo puede probar tracción básica y luces (#9, #11, #2, #4, #8).`
+          reason: `403 Comando restringido en exhibición: El Invitado solo puede probar tracción básica y luces (#1, #2, #3, #4, #10).`
         };
       }
       return { allowed: true, reason: 'OK' };
@@ -612,6 +675,110 @@ export class AdminController {
     } catch {
       this.editingDemoSteps = [];
       this.emitState();
+    }
+  }
+
+  /**
+   * Edita nombre y descripción de la DEMO seleccionada en Amazon RDS (`PUT /api/demos/{id}`).
+   */
+  async updateEditingDemo({ nombre, descripcion }) {
+    if (this.currentRole === ROLES.INVITADO) {
+      this.emitFeedback({
+        type: 'danger',
+        title: '403 Acceso Restringido',
+        message: 'El rol Invitado no puede editar secuencias DEMO.'
+      });
+      return false;
+    }
+    if (this.currentRole === ROLES.USUARIO && !this.isCurrentBuyerOwnerOf(APP_CONFIG.VEHICLE_ID)) {
+      this.emitFeedback({
+        type: 'danger',
+        title: '403 Prohibido (Aislamiento BOLA/IDOR)',
+        message: 'No puedes editar DEMOs de una unidad que no te pertenece.'
+      });
+      return false;
+    }
+    const demoId = Number(this.editingDemoId);
+    if (!demoId) return false;
+
+    try {
+      await this.apiService.updateDemo(demoId, {
+        nombre: String(nombre || '').trim(),
+        descripcion: String(descripcion || '').trim(),
+        activo: true
+      });
+      this.recordAudit(this.currentRole, 'EDITAR_DEMO_RDS', `DEMO #${demoId} (${nombre})`, 'OK');
+      await this.loadAdminData();
+      await this.loadDemoStepsForEditor(demoId);
+      if (typeof this.onDemosChanged === 'function') {
+        await this.onDemosChanged();
+      }
+      this.emitFeedback({
+        type: 'success',
+        title: 'DEMO actualizada en Amazon RDS',
+        message: `La DEMO #${demoId} ("${nombre}") se actualizó correctamente.`
+      });
+      return true;
+    } catch (error) {
+      this.emitFeedback({
+        type: 'danger',
+        title: 'Error al actualizar DEMO',
+        message: error?.message || 'No se pudo actualizar la DEMO en RDS.'
+      });
+      return false;
+    }
+  }
+
+  /**
+   * Elimina (o da de baja) la DEMO seleccionada en Amazon RDS (`DELETE /api/demos/{id}`).
+   */
+  async deleteEditingDemo() {
+    if (this.currentRole === ROLES.INVITADO) {
+      this.emitFeedback({
+        type: 'danger',
+        title: '403 Acceso Restringido',
+        message: 'El rol Invitado no puede eliminar secuencias DEMO.'
+      });
+      return false;
+    }
+    if (this.currentRole === ROLES.USUARIO && !this.isCurrentBuyerOwnerOf(APP_CONFIG.VEHICLE_ID)) {
+      this.emitFeedback({
+        type: 'danger',
+        title: '403 Prohibido (Aislamiento BOLA/IDOR)',
+        message: 'No puedes eliminar DEMOs de una unidad que no te pertenece.'
+      });
+      return false;
+    }
+    const demoId = Number(this.editingDemoId);
+    if (!demoId) return false;
+
+    try {
+      await this.apiService.deleteDemo(demoId);
+      this.recordAudit(this.currentRole, 'ELIMINAR_DEMO_RDS', `DEMO #${demoId}`, 'OK');
+      await this.loadAdminData();
+      if (this.demos.length > 0) {
+        await this.loadDemoStepsForEditor(this.demos[0].id_demo);
+      } else {
+        this.editingDemoId = null;
+        this.editingDemoSteps = [];
+        this.emitState();
+      }
+      if (typeof this.onDemosChanged === 'function') {
+        await this.onDemosChanged();
+      }
+      this.emitFeedback({
+        type: 'success',
+        title: 'DEMO eliminada en Amazon RDS',
+        message: `La secuencia DEMO #${demoId} fue eliminada.`
+      });
+      return true;
+    } catch (error) {
+      this.emitFeedback({
+        type: 'danger',
+        title: 'Error al eliminar DEMO',
+        message: error?.message || 'No se pudo eliminar la DEMO en RDS.'
+      });
+      return false;
     }
   }
 
@@ -856,7 +1023,7 @@ export class AdminController {
     this.emitFeedback({
       type: 'success',
       title: 'Sesión de exhibición iniciada (60s)',
-      message: 'Reserva exclusiva activa. Comandos habilitados: Orugas (#9, #11, #2, #4) y Luz (#8).'
+      message: 'Reserva exclusiva activa. Comandos habilitados: Orugas (#1, #2, #3, #4) y Luz (#10).'
     });
     return true;
   }
@@ -935,6 +1102,11 @@ export class AdminController {
         ? this.units.filter((u) => Number(u.id_cliente) === Number(this.currentBuyerId))
         : this.units;
 
+    const allowedNavViews =
+      this.currentRole === ROLES.INVITADO
+        ? ['control', 'gemelo']
+        : ['control', 'gemelo', 'monitoreo', 'administracion'];
+
     const allowedSubviews =
       this.currentRole === ROLES.ADMIN
         ? ['unidades', 'demos', 'exhibicion', 'auditoria']
@@ -944,6 +1116,9 @@ export class AdminController {
 
     return {
       currentRole: this.currentRole,
+      authenticatedUser: this.authenticatedUser ? { ...this.authenticatedUser } : null,
+      isAuthenticated: Boolean(this.authenticatedUser),
+      allowedNavViews,
       currentBuyerId: this.currentBuyerId,
       adminSupportConsent: this.adminSupportConsent,
       isCurrentBuyerOwner: isOwner,

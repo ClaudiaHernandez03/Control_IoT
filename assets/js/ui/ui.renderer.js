@@ -561,12 +561,41 @@ export class UiRenderer {
     if (!adminSnapshot) return;
 
     const role = adminSnapshot.currentRole;
+    const isAuthenticated = Boolean(adminSnapshot.isAuthenticated);
+    const allowedNavViews = adminSnapshot.allowedNavViews || ['control', 'gemelo'];
 
-    // Actualizar botones de selector de rol y badge superior
-    document.querySelectorAll('[data-role-btn]').forEach((btn) => {
-      const btnRole = btn.getAttribute('data-role-btn');
-      btn.classList.toggle('active', btnRole === role);
+    const btnOpenLogin = document.getElementById('btn-open-login');
+    const btnLogout = document.getElementById('btn-logout-session');
+    if (btnOpenLogin) btnOpenLogin.hidden = isAuthenticated;
+    if (btnLogout) btnLogout.hidden = !isAuthenticated;
+
+    const authSummaryEl = document.getElementById('admin-auth-summary');
+    if (authSummaryEl) {
+      const userName = adminSnapshot.authenticatedUser?.nombre || '';
+      authSummaryEl.textContent =
+        role === ROLES.ADMIN
+          ? `Sesión: Administrador (${userName || 'ADMIN'})`
+          : role === ROLES.USUARIO
+          ? `Sesión: Usuario #${adminSnapshot.currentBuyerId} (${userName.split(' (')[0] || 'Comprador'})`
+          : 'Sesión: Invitado (solo exhibición)';
+    }
+
+    // Restringir ventanas superiores según rol autenticado
+    let activeNavAllowed = true;
+    let activeNavKey = 'control';
+    document.querySelectorAll('[data-nav-view]').forEach((navBtn) => {
+      const viewKey = navBtn.getAttribute('data-nav-view');
+      const allowed = allowedNavViews.includes(viewKey);
+      navBtn.hidden = !allowed;
+      navBtn.disabled = !allowed;
+      if (navBtn.classList.contains('active')) {
+        activeNavKey = viewKey;
+        activeNavAllowed = allowed;
+      }
     });
+    if (!activeNavAllowed && activeNavKey !== 'control') {
+      document.querySelector('[data-nav-view="control"]')?.click();
+    }
 
     if (this.elHeaderRoleBadge) {
       this.elHeaderRoleBadge.textContent =
@@ -679,7 +708,7 @@ export class UiRenderer {
 
     // Bloquear formularios del Editor DEMO si el rol/comprador no es propietario de la unidad (BOLA/IDOR)
     const canEditDemos = Boolean(adminSnapshot.permissions?.canEditDemos);
-    ['form-admin-add-demo-step', 'form-admin-new-demo'].forEach((formId) => {
+    ['form-admin-add-demo-step', 'form-admin-new-demo', 'form-admin-edit-demo'].forEach((formId) => {
       const formEl = document.getElementById(formId);
       if (formEl) {
         formEl.querySelectorAll('input, select, button').forEach((ctrl) => {
@@ -687,6 +716,10 @@ export class UiRenderer {
         });
       }
     });
+    const btnEditDemo = document.getElementById('btn-edit-demo');
+    const btnDeleteDemo = document.getElementById('btn-delete-demo');
+    if (btnEditDemo) btnEditDemo.disabled = !canEditDemos || !adminSnapshot.editingDemoId;
+    if (btnDeleteDemo) btnDeleteDemo.disabled = !canEditDemos || !adminSnapshot.editingDemoId;
 
     // Reflejar permisos visualmente en los botones de la ventana Control
     this.applyControlRoleRestrictions(adminSnapshot);
@@ -926,8 +959,8 @@ export class UiRenderer {
 
   /**
    * Refleja visualmente en la ventana `Control` las restricciones RBAC/BOLA del rol activo:
-   * - `INVITADO`: Solo Orugas (#9,#11,#2,#4), Luz (#8) y DETENER (#0) permitidos cuando su sesión de 60s está activa;
-   *   Brazo/Torre (#1,#3,#10,#12), Velocidad (#5), Sonido (#6) y DEMO quedan bloqueados visualmente (403).
+   * - `INVITADO`: Solo Orugas (#1,#2,#3,#4), Luz (#10) y DETENER (#0) permitidos cuando su sesión de 60s está activa;
+   *   Brazo/Torre (#5,#6,#7,#8), Velocidad (#9), Sonido (#11) y DEMO (#12) quedan bloqueados visualmente (403).
    * - `USUARIO` sin propiedad (ej. Comprador #102 sobre Unidad #1): Bloqueo BOLA/IDOR (403).
    * - `ADMIN` sin consentimiento de soporte sobre unidad vendida: Bloqueo de operación (403).
    */
@@ -937,7 +970,7 @@ export class UiRenderer {
     const isOwner = Boolean(adminSnapshot.isCurrentBuyerOwner);
     const supportOk = Boolean(adminSnapshot.adminSupportConsent);
     const guest = adminSnapshot.guestSession || {};
-    const allowedGuestCodes = guest.allowedCodes || [9, 11, 2, 4, 8];
+    const allowedGuestCodes = guest.allowedCodes || [1, 2, 3, 4, 10];
 
     document.querySelectorAll('[data-command-code]').forEach((btn) => {
       const code = Number(btn.getAttribute('data-command-code'));

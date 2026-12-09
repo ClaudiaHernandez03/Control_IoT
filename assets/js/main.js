@@ -22,6 +22,8 @@ import { UiRenderer } from './ui/ui.renderer.js';
 import { DigitalTwinController } from './twin/digital.twin.controller.js';
 import { InputArbitrator } from './controllers/input.arbitrator.js';
 
+const AUTH_SESSION_STORAGE_KEY = 'control_iot_auth_session_v1';
+
 class ExcavatorControlApp {
   constructor() {
     this.ui = new UiRenderer();
@@ -264,6 +266,19 @@ class ExcavatorControlApp {
         this.adminController.loadAdminData()
       ]);
 
+      try {
+        const rawSaved = sessionStorage.getItem(AUTH_SESSION_STORAGE_KEY);
+        if (rawSaved) {
+          const parsed = JSON.parse(rawSaved);
+          if (parsed?.usuario && parsed?.token_sesion) {
+            this.adminController.applyAuthenticatedSession(parsed);
+          }
+        }
+      } catch {
+        // Ignorar sesión corrupta y mantener modo Invitado
+      }
+      this.adminController.emitState();
+
       this.ui.renderOperationFeedback({
         type: 'success',
         stage: 'IDLE',
@@ -288,6 +303,16 @@ class ExcavatorControlApp {
         event.preventDefault();
         const targetView = tabBtn.getAttribute('data-nav-view');
         if (!targetView) return;
+        const snapshot = this.adminController.getSnapshot();
+        if (!snapshot.allowedNavViews.includes(targetView)) {
+          this.ui.renderOperationFeedback({
+            type: 'warning',
+            stage: 'RBAC',
+            title: 'Acceso restringido',
+            message: 'Inicia sesión con tus credenciales para acceder a esta ventana.'
+          });
+          return;
+        }
         this.activeView = targetView;
         this.ui.switchActiveView(targetView);
 
@@ -530,19 +555,85 @@ class ExcavatorControlApp {
       });
     });
 
-    document.querySelectorAll('[data-role-btn]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const nextRole = btn.getAttribute('data-role-btn');
-        this.adminController.setRole(nextRole);
-      });
-    });
+    // Autenticación estricta (Login / Logout)
+    const loginModal = document.getElementById('auth-login-modal');
+    const loginForm = document.getElementById('form-auth-login');
+    const loginError = document.getElementById('auth-login-error');
+    const openLoginModal = () => {
+      if (!loginModal) return;
+      if (loginError) {
+        loginError.hidden = true;
+        loginError.textContent = '';
+      }
+      loginModal.hidden = false;
+      loginModal.classList.add('d-flex');
+      document.getElementById('login-username-input')?.focus();
+    };
+    const closeLoginModal = () => {
+      if (!loginModal) return;
+      loginModal.classList.remove('d-flex');
+      loginModal.hidden = true;
+    };
 
-    const buyerSelect = document.getElementById('admin-buyer-account-select');
-    if (buyerSelect) {
-      buyerSelect.addEventListener('change', (e) => {
-        this.adminController.setBuyerAccount(Number(e.target.value));
+    document.getElementById('btn-open-login')?.addEventListener('click', openLoginModal);
+    document.getElementById('btn-close-login')?.addEventListener('click', closeLoginModal);
+    document.getElementById('btn-cancel-login')?.addEventListener('click', closeLoginModal);
+
+    if (loginForm) {
+      loginForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (loginError) {
+          loginError.hidden = true;
+          loginError.textContent = '';
+        }
+        const rol = document.getElementById('login-role-select')?.value || 'USUARIO';
+        const username = document.getElementById('login-username-input')?.value || '';
+        const password = document.getElementById('login-password-input')?.value || '';
+        const submitBtn = document.getElementById('btn-submit-login');
+        if (submitBtn) submitBtn.disabled = true;
+
+        try {
+          const res = await iotApiService.loginUser({ rol, username, password });
+          if (res?.ok && res?.usuario) {
+            try {
+              sessionStorage.setItem(
+                AUTH_SESSION_STORAGE_KEY,
+                JSON.stringify({ usuario: res.usuario, token_sesion: res.token_sesion })
+              );
+            } catch {
+              // Ignorar si sessionStorage no está disponible
+            }
+            this.adminController.applyAuthenticatedSession(res);
+            loginForm.reset();
+            closeLoginModal();
+          } else if (loginError) {
+            loginError.textContent = res?.mensaje || 'Credenciales inválidas.';
+            loginError.hidden = false;
+          }
+        } catch (err) {
+          if (loginError) {
+            loginError.textContent = err?.message || 'Error de autenticación. Verifica usuario, contraseña y perfil.';
+            loginError.hidden = false;
+          }
+        } finally {
+          if (submitBtn) submitBtn.disabled = false;
+        }
       });
     }
+
+    document.getElementById('btn-logout-session')?.addEventListener('click', async () => {
+      this.stopLocalDemoPreview();
+      if (this.digitalTwin.isRealModeArmed()) {
+        await this.commandDispatcher.executeStop({ source: 'LOGOUT', reason: 'Cierre de sesión' });
+      }
+      try {
+        sessionStorage.removeItem(AUTH_SESSION_STORAGE_KEY);
+      } catch {
+        // Ignorar
+      }
+      await this.adminController.logoutSession();
+      document.querySelector('[data-nav-view="control"]')?.click();
+    });
 
     const supportSwitch = document.getElementById('admin-support-consent-switch');
     if (supportSwitch) {
@@ -602,11 +693,48 @@ class ExcavatorControlApp {
 
     // Editor Visual de DEMOs en RDS
     const adminDemoSelect = document.getElementById('admin-demo-select');
+    const formEditDemo = document.getElementById('form-admin-edit-demo');
     if (adminDemoSelect) {
       adminDemoSelect.addEventListener('change', (e) => {
+        if (formEditDemo) formEditDemo.hidden = true;
         this.adminController.loadDemoStepsForEditor(Number(e.target.value));
       });
     }
+
+    document.getElementById('btn-edit-demo')?.addEventListener('click', () => {
+      if (!formEditDemo) return;
+      const snap = this.adminController.getSnapshot();
+      const currentDemo = snap.demos.find((d) => Number(d.id_demo) === Number(snap.editingDemoId));
+      if (!currentDemo) return;
+      const nameInput = document.getElementById('edit-demo-name');
+      const descInput = document.getElementById('edit-demo-desc');
+      if (nameInput) nameInput.value = currentDemo.nombre || '';
+      if (descInput) descInput.value = currentDemo.descripcion || '';
+      formEditDemo.hidden = !formEditDemo.hidden;
+    });
+
+    document.getElementById('btn-cancel-edit-demo')?.addEventListener('click', () => {
+      if (formEditDemo) formEditDemo.hidden = true;
+    });
+
+    if (formEditDemo) {
+      formEditDemo.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const nombre = document.getElementById('edit-demo-name')?.value;
+        const descripcion = document.getElementById('edit-demo-desc')?.value;
+        if (await this.adminController.updateEditingDemo({ nombre, descripcion })) {
+          formEditDemo.hidden = true;
+        }
+      });
+    }
+
+    document.getElementById('btn-delete-demo')?.addEventListener('click', async () => {
+      const snap = this.adminController.getSnapshot();
+      const currentDemo = snap.demos.find((d) => Number(d.id_demo) === Number(snap.editingDemoId));
+      const label = currentDemo ? `"${currentDemo.nombre}"` : `#${snap.editingDemoId}`;
+      if (!window.confirm(`¿Eliminar la DEMO ${label}?`)) return;
+      await this.adminController.deleteEditingDemo();
+    });
 
     const formNewDemo = document.getElementById('form-admin-new-demo');
     if (formNewDemo) {

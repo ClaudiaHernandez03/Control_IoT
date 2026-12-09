@@ -326,6 +326,33 @@ export class IotApiService {
       resultado
     });
   }
+
+  /**
+   * 26. Autenticación de usuario (ADMIN, USUARIO o INVITADO)
+   */
+  async loginUser({ rol, username, password }) {
+    return this.client.post('/api/auth/login', {
+      rol: String(rol || '').trim().toUpperCase(),
+      username: String(username || '').trim(),
+      password: String(password || '')
+    });
+  }
+
+  /**
+   * 27. Cierre de sesión e invalidación de token
+   */
+  async logoutUser(token = '') {
+    return this.client.post('/api/auth/logout', {
+      token: String(token || '')
+    });
+  }
+
+  /**
+   * 28. Lista de perfiles registrados para información de login
+   */
+  async getAuthUsers() {
+    return this.client.get('/api/auth/usuarios');
+  }
 }
 
 export const iotApiService = new IotApiService();

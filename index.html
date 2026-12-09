@@ -52,7 +52,7 @@
             <span class="cat-subtitle" id="vehicle-name">Vehículos y Equipos</span>
             <span class="badge-chip d-none d-sm-inline-flex" id="vehicle-mcu">ESP8266 · #1</span>
             <span class="badge-chip badge-chip-purple d-none d-md-inline-flex" id="header-active-role-badge">
-              Rol: Administrador
+              Rol: Invitado
             </span>
           </div>
         </div>
@@ -129,6 +129,25 @@
           >
             <i class="bi bi-arrow-repeat" aria-hidden="true"></i>
           </button>
+
+          <button
+            type="button"
+            id="btn-open-login"
+            class="btn btn-sm btn-purple-primary fw-bold px-2 py-1"
+            title="Iniciar sesión como Usuario o Administrador"
+          >
+            <i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>Iniciar sesión
+          </button>
+
+          <button
+            type="button"
+            id="btn-logout-session"
+            class="btn btn-sm btn-outline-danger fw-bold px-2 py-1"
+            title="Cerrar sesión y volver a modo Invitado"
+            hidden
+          >
+            <i class="bi bi-box-arrow-left me-1" aria-hidden="true"></i>Cerrar sesión
+          </button>
         </div>
       </div>
     </div>
@@ -171,6 +190,7 @@
           role="tab"
           aria-selected="false"
           aria-controls="view-monitoreo"
+          hidden
         >
           <i class="bi bi-bar-chart-line-fill" aria-hidden="true"></i>
           <span>Monitoreo</span>
@@ -183,6 +203,7 @@
           role="tab"
           aria-selected="false"
           aria-controls="view-administracion"
+          hidden
         >
           <i class="bi bi-gear-fill" aria-hidden="true"></i>
           <span>Administración</span>
@@ -723,22 +744,11 @@
       <!-- BARRA COMPACTA DE ROL + MÉTRICAS + SUB-NAVEGACIÓN DE MÓDULOS -->
       <section class="joy-panel-card p-2 mb-2" aria-label="Control de roles y módulos administrativos">
         <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
-          <!-- Roles: Admin / Usuario / Invitado -->
-          <div class="d-flex align-items-center gap-1 flex-wrap">
-            <button type="button" class="btn btn-sm role-pill-btn active py-1 px-2" data-role-btn="ADMIN">
-              <i class="bi bi-building-fill-gear me-1" aria-hidden="true"></i>Admin
-            </button>
-            <button type="button" class="btn btn-sm role-pill-btn py-1 px-2" data-role-btn="USUARIO">
-              <i class="bi bi-person-check-fill me-1" aria-hidden="true"></i>Usuario
-            </button>
-            <button type="button" class="btn btn-sm role-pill-btn py-1 px-2" data-role-btn="INVITADO">
-              <i class="bi bi-eye-fill me-1" aria-hidden="true"></i>Invitado
-            </button>
-
-            <select id="admin-buyer-account-select" class="form-select form-select-sm dark-purple-input py-0 px-2" style="width:auto;height:28px;font-size:0.72rem;">
-              <option value="101">#101 · Claudia A. (Unidad #1)</option>
-              <option value="102">#102 · Constructora B</option>
-            </select>
+          <!-- Sesión autenticada (solo lectura: requiere login con credenciales para cambiar de rol) -->
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <span class="badge-chip badge-chip-purple" id="admin-auth-summary">
+              <i class="bi bi-shield-lock-fill me-1" aria-hidden="true"></i>Sesión: Invitado (solo exhibición)
+            </span>
 
             <div class="form-check form-switch mb-0 ms-1">
               <input class="form-check-input" type="checkbox" id="admin-support-consent-switch" checked />
@@ -900,7 +910,28 @@
               <span class="badge-chip badge-chip-purple">Amazon RDS</span>
             </div>
 
-            <select id="admin-demo-select" class="form-select form-select-sm dark-purple-input mb-2"></select>
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <select id="admin-demo-select" class="form-select form-select-sm dark-purple-input flex-grow-1"></select>
+              <button type="button" id="btn-edit-demo" class="btn btn-sm btn-purple-outline text-nowrap" title="Editar nombre o descripción de la DEMO seleccionada">
+                <i class="bi bi-pencil-square me-1" aria-hidden="true"></i>Editar
+              </button>
+              <button type="button" id="btn-delete-demo" class="btn btn-sm btn-outline-danger text-nowrap" title="Eliminar la DEMO seleccionada">
+                <i class="bi bi-trash3 me-1" aria-hidden="true"></i>Eliminar
+              </button>
+            </div>
+
+            <form id="form-admin-edit-demo" class="row g-1 mb-2 p-2 rounded" style="background:rgba(168,85,247,0.08);border:1px solid rgba(168,85,247,0.25);" hidden>
+              <div class="col-5">
+                <input type="text" id="edit-demo-name" class="form-control form-control-sm dark-purple-input" placeholder="Nuevo nombre..." required />
+              </div>
+              <div class="col-4">
+                <input type="text" id="edit-demo-desc" class="form-control form-control-sm dark-purple-input" placeholder="Descripción..." />
+              </div>
+              <div class="col-3 d-flex gap-1">
+                <button type="submit" class="btn btn-sm btn-purple-primary flex-grow-1 fw-bold">Guardar</button>
+                <button type="button" id="btn-cancel-edit-demo" class="btn btn-sm btn-outline-secondary">×</button>
+              </div>
+            </form>
 
             <table class="table table-dark-purple table-monitoreo-compact align-middle mb-2 w-100">
               <thead>
@@ -1209,7 +1240,57 @@
     Desarrollado por Claudia America Hernandez Jimenez · 2026
   </footer>
 
+  <!-- MODAL DE AUTENTICACIÓN OBLIGATORIA (USUARIO / ADMINISTRADOR) -->
+  <div
+    id="auth-login-modal"
+    class="position-fixed top-0 start-0 w-100 h-100 align-items-center justify-content-center p-3"
+    style="z-index: 2000; background: rgba(6, 8, 18, 0.82); backdrop-filter: blur(6px);"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="auth-login-title"
+    hidden
+  >
+    <div class="joy-panel-card p-3 p-md-4" style="max-width: 420px; width: 100%; border: 1px solid rgba(168, 85, 247, 0.45);">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 id="auth-login-title" class="section-title mb-0">
+          <i class="bi bi-shield-lock-fill text-purple-bright me-1" aria-hidden="true"></i>
+          Iniciar sesión
+        </h2>
+        <button type="button" id="btn-close-login" class="btn-close btn-close-white btn-sm" aria-label="Cerrar ventana de login"></button>
+      </div>
+      <p class="small text-secondary mb-3">
+        Ingresa tus credenciales para acceder como <strong>Usuario</strong> o <strong>Administrador</strong>. Sin sesión, solo está disponible la vista pública de Invitado.
+      </p>
+
+      <div id="auth-login-error" class="alert alert-danger py-2 px-3 small mb-2" role="alert" hidden></div>
+
+      <form id="form-auth-login" class="d-flex flex-column gap-2">
+        <div>
+          <label for="login-role-select" class="form-label small text-light mb-1">Perfil</label>
+          <select id="login-role-select" class="form-select form-select-sm dark-purple-input" required>
+            <option value="USUARIO">Usuario (Comprador)</option>
+            <option value="ADMIN">Administrador</option>
+          </select>
+        </div>
+        <div>
+          <label for="login-username-input" class="form-label small text-light mb-1">Usuario o correo</label>
+          <input type="text" id="login-username-input" class="form-control form-control-sm dark-purple-input" placeholder="Ej. claudia o admin" autocomplete="username" required />
+        </div>
+        <div>
+          <label for="login-password-input" class="form-label small text-light mb-1">Contraseña</label>
+          <input type="password" id="login-password-input" class="form-control form-control-sm dark-purple-input" placeholder="••••••••" autocomplete="current-password" required />
+        </div>
+        <div class="d-flex justify-content-end gap-2 mt-2">
+          <button type="button" id="btn-cancel-login" class="btn btn-sm btn-outline-secondary">Cancelar</button>
+          <button type="submit" id="btn-submit-login" class="btn btn-sm btn-purple-primary fw-bold px-3">
+            <i class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></i>Ingresar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Punto de entrada modular ES6 -->
-  <script type="module" src="./assets/js/main.js?v=20261208"></script>
+  <script type="module" src="./assets/js/main.js?v=20261209"></script>
 </body>
 </html>
