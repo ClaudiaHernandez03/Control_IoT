@@ -22,9 +22,41 @@ const SYMBOLIC_TO_V2_CODE = Object.freeze({
   VELOCIDAD: { code: 9, label: 'Velocidad', spoken: 'Cambiando velocidad', continuous: false },
   LUZ: { code: 10, label: 'Luz', spoken: 'Activando luz', continuous: false },
   SONIDO: { code: 11, label: 'Sonido', spoken: 'Activando sonido', continuous: false },
-  DEMO: { code: 12, label: 'Demo', spoken: 'Iniciando demo', continuous: false },
+  DEMO: { code: 12, label: 'Demo', spoken: 'Iniciando demo', continuous: true },
   DETENER: { code: 0, label: 'Detener', spoken: 'Detenido', continuous: false }
 });
+
+const DEMO_NUMBER_WORDS = Object.freeze({
+  uno: 1, una: 1, primero: 1, primera: 1,
+  dos: 2, segundo: 2, segunda: 2,
+  tres: 3, tercero: 3, tercera: 3,
+  cuatro: 4, cuarto: 4, cuarta: 4,
+  cinco: 5, quinto: 5, quinta: 5
+});
+
+function extractDemoCommandFromSpeech(norm) {
+  if (!/\b(demo|demostracion)\b/i.test(norm)) return null;
+  let demoNumber = null;
+  const digitMatch = norm.match(/\b(?:demo|demostracion)\s*(?:numero\s*)?(\d+)\b/i) || norm.match(/\b(\d+)\b/);
+  if (digitMatch) {
+    demoNumber = Number(digitMatch[1]);
+  } else {
+    for (const [word, num] of Object.entries(DEMO_NUMBER_WORDS)) {
+      if (new RegExp(`\\b${word}\\b`, 'i').test(norm)) {
+        demoNumber = num;
+        break;
+      }
+    }
+  }
+  const suffix = demoNumber ? ` ${demoNumber}` : '';
+  return {
+    code: 12,
+    label: `Demo${suffix}`,
+    spoken: `Iniciando demo${suffix}`,
+    continuous: true,
+    demoNumber
+  };
+}
 
 function normalizeSpeech(text) {
   return String(text || '')
@@ -307,7 +339,11 @@ export class UnifiedVoiceModality {
 
     const transcript = String(payload?.transcripcion || '').trim();
     const norm = normalizeSpeech(transcript);
-    const cmdInfo = payload?.valido && payload?.codigo ? SYMBOLIC_TO_V2_CODE[payload.codigo] : null;
+    let cmdInfo = payload?.valido && payload?.codigo ? SYMBOLIC_TO_V2_CODE[payload.codigo] : null;
+    if ((!cmdInfo || cmdInfo.code === 12) && !DIRECT_STOP_REGEX.test(norm)) {
+      const demoFallback = extractDemoCommandFromSpeech(norm);
+      if (demoFallback) cmdInfo = demoFallback;
+    }
 
     if (this.phase === 'wake') {
       if (!WAKE_WORD_REGEX.test(norm)) {
@@ -377,7 +413,7 @@ export class UnifiedVoiceModality {
       this.phase = 'wake';
       this.onUiUpdate?.({ state: 'listening', status: 'Detenido · Di "Excavadora"…', transcript, command: cmdInfo });
     } else {
-      this.onCommand?.(cmdInfo.code, cmdInfo.label);
+      this.onCommand?.(cmdInfo.code, cmdInfo.label, { demoNumber: cmdInfo.demoNumber ?? null });
       this.phase = cmdInfo.continuous ? 'moving' : 'wake';
       this.onUiUpdate?.({
         state: cmdInfo.continuous ? 'moving' : 'listening',

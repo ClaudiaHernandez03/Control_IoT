@@ -20,8 +20,8 @@ import { MonitoringController } from './controllers/monitoring.controller.js';
 import { AdminController } from './controllers/admin.controller.js';
 import { UiRenderer } from './ui/ui.renderer.js';
 import { DigitalTwinController } from './twin/digital.twin.controller.js';
-import { InputArbitrator, INPUT_SOURCES } from './controllers/input.arbitrator.js?v=20261209-10';
-import { UnifiedVoiceModality } from './modalities/voice.alexa.modality.js?v=20261209-10';
+import { InputArbitrator, INPUT_SOURCES } from './controllers/input.arbitrator.js?v=20261209-11';
+import { UnifiedVoiceModality } from './modalities/voice.alexa.modality.js?v=20261209-11';
 
 const AUTH_SESSION_STORAGE_KEY = 'control_iot_auth_session_v1';
 
@@ -146,10 +146,14 @@ class ExcavatorControlApp {
 
     // 7B. Modalidad Voz tipo Alexa + Árbitro de las 4 Modalidades de Entrada
     this.voiceModality = new UnifiedVoiceModality({
-      onCommand: (code, label) => this.dispatchControlAction(code, INPUT_SOURCES.VOICE, label),
+      onCommand: (code, label, meta) => this.dispatchControlAction(code, INPUT_SOURCES.VOICE, label, meta),
       onStop: (reason) => {
+        this.stopLocalDemoPreview(reason);
         this.digitalTwin.triggerEmergencyStop(reason);
         if (this.digitalTwin.isRealModeArmed()) {
+          if (this.demoController.isRunning()) {
+            this.demoController.cancelActiveDemo();
+          }
           this.commandDispatcher.executeStop({ source: 'VOICE', reason });
         }
       },
@@ -988,12 +992,55 @@ class ExcavatorControlApp {
    * Centraliza el despacho entre modo DEMO local (predeterminado sin tráfico físico)
    * y modo REAL armado (envío REST + actualización exclusiva por WSS).
    */
-  dispatchControlAction(code, source = 'BUTTON', label = null) {
+  dispatchControlAction(code, source = 'BUTTON', label = null, meta = null) {
+    if (Number(code) === 12) {
+      this.executeDemoFromControl(meta?.demoNumber ?? null);
+      return;
+    }
     if (!this.digitalTwin.isRealModeArmed()) {
       this.digitalTwin.applyLocalDemoCommand(code, label);
       return;
     }
     this.commandDispatcher.dispatchCommand(code, source);
+  }
+
+  /**
+   * Selecciona (si se indicó número) y ejecuta la DEMO en modo DEMO Local o REAL Armado.
+   * @param {number|null} demoNumber
+   */
+  async executeDemoFromControl(demoNumber = null) {
+    const auth = this.adminController.authorizeVehicleOperation(APP_CONFIG.VEHICLE_ID, 99);
+    if (!auth.allowed) {
+      this.ui.renderOperationFeedback({
+        type: 'danger',
+        stage: 'ERROR',
+        title: 'Ejecución DEMO restringida',
+        message: auth.reason
+      });
+      return;
+    }
+
+    const demos = Array.isArray(this.demoController.demos) ? this.demoController.demos : [];
+    if (demoNumber && demos.length > 0) {
+      const targetDemo =
+        demos.find((d) => Number(d.id_demo) === Number(demoNumber)) ||
+        demos[Number(demoNumber) - 1] ||
+        null;
+      if (targetDemo) {
+        const targetId = Number(targetDemo.id_demo);
+        const mainDemoSelect = document.getElementById('demo-select');
+        const sensorDemoSelect = document.getElementById('sensor-demo-select');
+        if (mainDemoSelect) mainDemoSelect.value = String(targetId);
+        if (sensorDemoSelect) sensorDemoSelect.value = String(targetId);
+        await this.demoController.selectDemo(targetId, { silent: true });
+      }
+    }
+
+    if (!this.digitalTwin.isRealModeArmed()) {
+      this.startLocalDemoPreview();
+      return;
+    }
+    await this.demoController.startSelectedDemo();
   }
 
   /**
