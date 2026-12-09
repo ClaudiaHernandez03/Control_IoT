@@ -346,7 +346,10 @@ export class DigitalTwinController {
       this.operationalState.lastCommandCode = Number.isFinite(codigo) ? codigo : null;
       this.operationalState.lastOrigin = wsEvent.origen || 'WSS';
       this.operationalState.safetyMessage = 'Movimiento reportado por WSS (Pose estimada)';
-      this.motion.applyCommand(Number.isFinite(codigo) ? codigo : null, { mode: 'REAL' });
+      this.motion.applyCommand(Number.isFinite(codigo) ? codigo : null, {
+        mode: 'REAL',
+        continuous: wsEvent.mantener_activo === true
+      });
       this.onStatusLog?.(`[WSS REAL] ${this.operationalState.lastCommandName} (#${codigo})`, 'info');
       this.#emitTelemetry(true);
       return;

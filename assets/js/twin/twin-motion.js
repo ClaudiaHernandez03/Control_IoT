@@ -53,11 +53,11 @@ export class TwinMotionEngine {
   }
 
   /**
-   * Aplica un código de comando del catálogo con duración autorizada acotada.
+   * Aplica un código de comando del catálogo (continuo si `continuous: true`, o con duración acotada).
    * @param {number|null} code
-   * @param {{ mode?: 'DEMO'|'REAL'|'STOP', durationMs?: number }} [options]
+   * @param {{ mode?: 'DEMO'|'REAL'|'STOP', durationMs?: number, continuous?: boolean }} [options]
    */
-  applyCommand(code, { mode = 'DEMO', durationMs = JOINT_LIMITS.DEFAULT_CMD_DURATION_MS } = {}) {
+  applyCommand(code, { mode = 'DEMO', durationMs = JOINT_LIMITS.DEFAULT_CMD_DURATION_MS, continuous = false } = {}) {
     this.state.mode = mode;
     this.state.limitReached = null;
 
@@ -87,7 +87,9 @@ export class TwinMotionEngine {
     }
 
     this.state.activeCode = numericCode;
-    this.state.remainingMs = Math.max(200, Math.min(Number(durationMs) || JOINT_LIMITS.DEFAULT_CMD_DURATION_MS, 6000));
+    this.state.remainingMs = continuous || durationMs === Infinity
+      ? Infinity
+      : Math.max(200, Math.min(Number(durationMs) || JOINT_LIMITS.DEFAULT_CMD_DURATION_MS, 6000));
   }
 
   haltImmediate(mode = 'STOP') {
@@ -113,11 +115,13 @@ export class TwinMotionEngine {
       return;
     }
 
-    this.state.remainingMs -= dt * 1000;
-    if (this.state.remainingMs <= 0) {
-      this.state.activeCode = null;
-      this.state.remainingMs = 0;
-      return;
+    if (Number.isFinite(this.state.remainingMs)) {
+      this.state.remainingMs -= dt * 1000;
+      if (this.state.remainingMs <= 0) {
+        this.state.activeCode = null;
+        this.state.remainingMs = 0;
+        return;
+      }
     }
 
     const sp = this.state.speedLevel;

@@ -118,4 +118,12 @@ const gOk = arb.submitGesture(1, 0.92, 'Avanzar');
 assert.equal(gOk.accepted, true);
 assert.equal(arbEvents[3].code, 1);
 
+// 7. Movimiento continuo en modo REAL (mantener_activo: true) no expira tras > 6 s hasta recibir STOP
+motion.resetPose();
+motion.applyCommand(1, { mode: 'REAL', continuous: true });
+for (let i = 0; i < 150; i++) motion.step(0.05); // 7.5 s > 6 s
+assert.equal(motion.state.activeCode, 1, 'El movimiento continuo en REAL debe mantenerse activo hasta STOP');
+motion.haltImmediate('STOP');
+assert.equal(motion.state.activeCode, null);
+
 console.log('✓ Todas las pruebas unitarias de twin-motion, twin-sync y árbitro pasaron.');

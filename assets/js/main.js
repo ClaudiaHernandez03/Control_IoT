@@ -27,6 +27,8 @@ class ExcavatorControlApp {
     this.ui = new UiRenderer();
     this.activeView = 'control';
     this.wasWsDisconnected = false;
+    this.localDemoRunToken = 0;
+    this.localDemoTimer = null;
 
     // 1. Monitor de Conectividad de 3 Indicadores (WSS, AWS API, Amazon RDS)
     this.connectivityMonitor = new ConnectivityMonitor({
@@ -416,6 +418,10 @@ class ExcavatorControlApp {
           });
           return;
         }
+        if (!this.digitalTwin.isRealModeArmed()) {
+          this.startLocalDemoPreview();
+          return;
+        }
         this.demoController.startSelectedDemo();
       });
     }
@@ -424,7 +430,10 @@ class ExcavatorControlApp {
     if (btnCancelDemo) {
       btnCancelDemo.addEventListener('click', (event) => {
         event.preventDefault();
-        this.demoController.cancelActiveDemo();
+        this.stopLocalDemoPreview('DEMO detenida por el operador');
+        if (this.digitalTwin.isRealModeArmed() || this.demoController.isRunning()) {
+          this.demoController.cancelActiveDemo();
+        }
       });
     }
 
@@ -662,6 +671,75 @@ class ExcavatorControlApp {
         this.adminController.runSecurityVerificationScenario(scenario);
       });
     });
+  }
+
+  /**
+   * Ejecuta localmente sobre el gemelo digital 3D los pasos de la DEMO seleccionada
+   * cuando la aplicación está en MODO DEMO Local (sin tráfico físico).
+   */
+  startLocalDemoPreview() {
+    this.stopLocalDemoPreview();
+    const token = ++this.localDemoRunToken;
+    const steps = Array.isArray(this.demoController.selectedDemoSteps) && this.demoController.selectedDemoSteps.length > 0
+      ? this.demoController.selectedDemoSteps
+      : [
+          { orden: 1, codigo: 7, comando: 'Girar torre izquierda', duracion_ms: 1400, pausa_ms: 400 },
+          { orden: 2, codigo: 5, comando: 'Mover brazo arriba', duracion_ms: 1200, pausa_ms: 400 },
+          { orden: 3, codigo: 6, comando: 'Mover brazo abajo', duracion_ms: 1200, pausa_ms: 400 },
+          { orden: 4, codigo: 8, comando: 'Girar torre derecha', duracion_ms: 1400, pausa_ms: 300 }
+        ];
+
+    const btnStart = document.getElementById('btn-start-demo');
+    const btnCancel = document.getElementById('btn-cancel-demo');
+    const banner = document.getElementById('demo-active-banner');
+    const stepEl = document.getElementById('demo-active-step');
+    const progressEl = document.getElementById('demo-progress-bar');
+
+    if (btnStart) btnStart.disabled = true;
+    if (btnCancel) btnCancel.disabled = false;
+    if (banner) banner.hidden = false;
+
+    const runStep = (idx) => {
+      if (token !== this.localDemoRunToken) return;
+      if (idx >= steps.length) {
+        this.stopLocalDemoPreview('DEMO Local finalizada');
+        return;
+      }
+
+      const step = steps[idx];
+      const code = Number(step.codigo ?? step.id_comando);
+      const label = step.comando || `Paso ${idx + 1}`;
+      const dur = Math.max(300, Number(step.duracion_ms) || 1200);
+      const pause = Math.max(0, Number(step.pausa_ms) || 400);
+
+      if (stepEl) stepEl.textContent = `Paso ${idx + 1}/${steps.length}: ${label}`;
+      if (progressEl) progressEl.style.width = `${Math.round(((idx + 1) / steps.length) * 100)}%`;
+
+      this.digitalTwin.applyLocalDemoCommand(code, `${label} [DEMO]`);
+
+      this.localDemoTimer = setTimeout(() => {
+        if (token !== this.localDemoRunToken) return;
+        this.digitalTwin.motion.haltImmediate('DEMO');
+        this.localDemoTimer = setTimeout(() => runStep(idx + 1), pause);
+      }, dur);
+    };
+
+    runStep(0);
+  }
+
+  stopLocalDemoPreview(reason = null) {
+    this.localDemoRunToken += 1;
+    if (this.localDemoTimer) {
+      clearTimeout(this.localDemoTimer);
+      this.localDemoTimer = null;
+    }
+    this.digitalTwin.motion.haltImmediate('STOP');
+    const btnStart = document.getElementById('btn-start-demo');
+    const btnCancel = document.getElementById('btn-cancel-demo');
+    const banner = document.getElementById('demo-active-banner');
+    if (btnStart) btnStart.disabled = false;
+    if (btnCancel) btnCancel.disabled = true;
+    if (banner && reason) banner.hidden = true;
   }
 
   /**
