@@ -785,6 +785,91 @@
           </div>
         </section>
       </div>
+
+      <!-- MODALIDAD GESTOS (5.1): CÁMARA MEDIAPIPE + GEMELO 3D + GUÍA VISUAL DE GESTOS (SIN SCROLL) -->
+      <div id="control-gestures-deck" class="d-flex flex-column gap-2 my-1" hidden>
+        <div class="row g-2 align-items-stretch">
+          <!-- Izquierda: Cámara y Landmarks 21 puntos -->
+          <div class="col-12 col-lg-5">
+            <section class="joy-panel-card h-100 d-flex flex-column p-2" aria-label="Cámara de Gestos">
+              <div class="d-flex align-items-center justify-content-between gap-2 mb-1">
+                <span class="fw-semibold text-light small">
+                  <i class="bi bi-camera-video text-purple-light me-1" aria-hidden="true"></i>Cámara (Gestos)
+                </span>
+                <div class="d-flex align-items-center gap-2">
+                  <span id="gesture-camera-badge" class="badge rounded-pill text-bg-secondary">Inactiva</span>
+                  <button type="button" id="btn-gesture-camera" class="btn btn-sm btn-purple-primary px-2 py-1">
+                    <i class="bi bi-camera-video-fill me-1" aria-hidden="true"></i>Activar
+                  </button>
+                </div>
+              </div>
+              <div class="position-relative flex-grow-1 rounded-3 overflow-hidden border border-secondary bg-black" style="min-height:175px;max-height:205px;">
+                <video id="gesture-video" class="w-100 h-100 object-fit-cover" style="transform:scaleX(-1);" playsinline muted></video>
+                <canvas id="gesture-canvas" class="position-absolute top-0 start-0 w-100 h-100" style="pointer-events:none;"></canvas>
+                <div class="position-absolute bottom-0 start-0 end-0 px-2 py-1 d-flex align-items-center justify-content-between" style="background:rgba(10,12,22,0.72);backdrop-filter:blur(4px);">
+                  <span id="gesture-detected-label" class="small text-light fw-semibold text-truncate">Toca Activar para iniciar</span>
+                  <span class="small text-secondary text-nowrap ms-2">✊/🖐️ = Paro</span>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Derecha: Gemelo Digital 3D en Vivo -->
+          <div class="col-12 col-lg-7">
+            <section class="joy-panel-card h-100 d-flex flex-column p-2" aria-label="Gemelo 3D en modo Gestos">
+              <div id="twin-host-gestures" class="flex-grow-1 d-flex flex-column" style="min-height: 195px;"></div>
+            </section>
+          </div>
+        </div>
+
+        <!-- Barra inferior única: Calibrar + Guía de gestos con cómo se realizan + DETENER -->
+        <section class="joy-panel-card p-2" aria-label="Guía rápida de gestos">
+          <div class="d-flex flex-wrap flex-xl-nowrap align-items-center justify-content-between gap-2">
+            <button type="button" id="btn-gesture-calibrate" class="btn btn-sm btn-outline-light px-2 py-2 text-nowrap">
+              <i class="bi bi-crosshair me-1" aria-hidden="true"></i>Calibrar
+            </button>
+
+            <div class="d-flex flex-wrap flex-lg-nowrap align-items-stretch justify-content-center gap-1 flex-grow-1">
+              <div data-gesture-code="1" class="border border-secondary rounded-2 px-2 py-1 text-center flex-fill" style="min-width:74px;">
+                <div class="fw-semibold text-light" style="font-size:0.75rem;">☝️ Avanzar</div>
+                <div class="text-secondary" style="font-size:0.65rem;">Izq: 1 dedo</div>
+              </div>
+              <div data-gesture-code="2" class="border border-secondary rounded-2 px-2 py-1 text-center flex-fill" style="min-width:74px;">
+                <div class="fw-semibold text-light" style="font-size:0.75rem;">✌️ Atrás</div>
+                <div class="text-secondary" style="font-size:0.65rem;">Izq: 2 dedos</div>
+              </div>
+              <div data-gesture-code="3" class="border border-secondary rounded-2 px-2 py-1 text-center flex-fill" style="min-width:74px;">
+                <div class="fw-semibold text-light" style="font-size:0.75rem;">👈 Izquierda</div>
+                <div class="text-secondary" style="font-size:0.65rem;">Izq: ⟲ o 3d</div>
+              </div>
+              <div data-gesture-code="4" class="border border-secondary rounded-2 px-2 py-1 text-center flex-fill" style="min-width:74px;">
+                <div class="fw-semibold text-light" style="font-size:0.75rem;">👉 Derecha</div>
+                <div class="text-secondary" style="font-size:0.65rem;">Izq: ⟳ o 4d</div>
+              </div>
+              <div data-gesture-code="5" class="border border-secondary rounded-2 px-2 py-1 text-center flex-fill" style="min-width:74px;">
+                <div class="fw-semibold text-light" style="font-size:0.75rem;">☝️ Brazo ↑</div>
+                <div class="text-secondary" style="font-size:0.65rem;">Der: 1 dedo</div>
+              </div>
+              <div data-gesture-code="6" class="border border-secondary rounded-2 px-2 py-1 text-center flex-fill" style="min-width:74px;">
+                <div class="fw-semibold text-light" style="font-size:0.75rem;">✌️ Brazo ↓</div>
+                <div class="text-secondary" style="font-size:0.65rem;">Der: 2 dedos</div>
+              </div>
+              <div data-gesture-code="7" class="border border-secondary rounded-2 px-2 py-1 text-center flex-fill" style="min-width:74px;">
+                <div class="fw-semibold text-light" style="font-size:0.75rem;">👈 Torre ⟲</div>
+                <div class="text-secondary" style="font-size:0.65rem;">Der: ⟲ o 3d</div>
+              </div>
+              <div data-gesture-code="8" class="border border-secondary rounded-2 px-2 py-1 text-center flex-fill" style="min-width:74px;">
+                <div class="fw-semibold text-light" style="font-size:0.75rem;">👉 Torre ⟳</div>
+                <div class="text-secondary" style="font-size:0.65rem;">Der: ⟳ o 4d</div>
+              </div>
+            </div>
+
+            <button type="button" id="btn-gesture-stop" class="btn btn-sm btn-danger px-3 py-2 fw-bold text-nowrap">
+              <i class="bi bi-stop-fill me-1" aria-hidden="true"></i>DETENER
+            </button>
+          </div>
+        </section>
+      </div>
     </div>
 
     <!-- ===================================================================== -->
@@ -1534,6 +1619,6 @@
   </div>
 
   <!-- Punto de entrada modular ES6 -->
-  <script type="module" src="./assets/js/main.js?v=20261209-12"></script>
+  <script type="module" src="./assets/js/main.js?v=20261209-13"></script>
 </body>
 </html>

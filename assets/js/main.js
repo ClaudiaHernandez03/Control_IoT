@@ -20,8 +20,9 @@ import { MonitoringController } from './controllers/monitoring.controller.js';
 import { AdminController } from './controllers/admin.controller.js';
 import { UiRenderer } from './ui/ui.renderer.js';
 import { DigitalTwinController } from './twin/digital.twin.controller.js';
-import { InputArbitrator, INPUT_SOURCES } from './controllers/input.arbitrator.js?v=20261209-12';
-import { UnifiedVoiceModality } from './modalities/voice.alexa.modality.js?v=20261209-12';
+import { InputArbitrator, INPUT_SOURCES } from './controllers/input.arbitrator.js?v=20261209-13';
+import { UnifiedVoiceModality } from './modalities/voice.alexa.modality.js?v=20261209-13';
+import { GesturesModality } from './modalities/gestures.modality.js?v=20261209-13';
 
 const AUTH_SESSION_STORAGE_KEY = 'control_iot_auth_session_v1';
 
@@ -158,6 +159,20 @@ class ExcavatorControlApp {
         }
       },
       onUiUpdate: (u) => this.renderVoiceUi(u)
+    });
+
+    // 7C. Modalidad Gestos (Visión por Computadora MediaPipe)
+    this.gesturesModality = new GesturesModality({
+      videoEl: document.getElementById('gesture-video'),
+      canvasEl: document.getElementById('gesture-canvas'),
+      onCommand: (code, label, meta) => this.dispatchControlAction(code, INPUT_SOURCES.GESTURES, label, meta),
+      onStop: (reason) => {
+        this.digitalTwin.triggerEmergencyStop(reason);
+        if (this.digitalTwin.isRealModeArmed()) {
+          this.commandDispatcher.executeStop({ source: 'GESTURES', reason });
+        }
+      },
+      onUiUpdate: (u) => this.renderGesturesUi(u)
     });
 
     this.inputArbitrator = new InputArbitrator({
@@ -455,6 +470,22 @@ class ExcavatorControlApp {
         this.commandDispatcher.executeStop({ source: 'VOICE', reason: 'BOTÓN DETENER (VOZ)' });
       }
       this.renderVoiceUi({ command: null, status: 'Detenido · Di "Excavadora"…' });
+    });
+
+    document.getElementById('btn-gesture-camera')?.addEventListener('click', async () => {
+      await this.gesturesModality.toggle();
+    });
+
+    document.getElementById('btn-gesture-calibrate')?.addEventListener('click', () => {
+      this.gesturesModality.calibrate();
+    });
+
+    document.getElementById('btn-gesture-stop')?.addEventListener('click', () => {
+      this.gesturesModality.calibrate();
+      this.digitalTwin.triggerEmergencyStop('BOTÓN DETENER (GESTOS)');
+      if (this.digitalTwin.isRealModeArmed()) {
+        this.commandDispatcher.executeStop({ source: 'GESTURES', reason: 'BOTÓN DETENER (GESTOS)' });
+      }
     });
 
     const btnConfirmVoice = document.getElementById('btn-confirm-voice');
@@ -1104,20 +1135,27 @@ class ExcavatorControlApp {
     if (nextSource !== INPUT_SOURCES.VOICE) {
       this.voiceModality?.stop();
     }
+    if (nextSource !== INPUT_SOURCES.GESTURES) {
+      this.gesturesModality?.stop();
+    }
 
     const joyDeck = document.getElementById('control-joystick-deck');
     const sensorDeck = document.getElementById('control-sensors-deck');
     const voiceDeck = document.getElementById('control-voice-deck');
+    const gesturesDeck = document.getElementById('control-gestures-deck');
     const twinBox = document.getElementById('twin-mini-stage-box');
     const hostJoy = document.getElementById('twin-host-joystick');
     const hostSensors = document.getElementById('twin-host-sensors');
     const hostVoice = document.getElementById('twin-host-voice');
+    const hostGestures = document.getElementById('twin-host-gestures');
 
     const isSensors = nextSource === INPUT_SOURCES.GYRO;
     const isVoice = nextSource === INPUT_SOURCES.VOICE;
-    if (joyDeck) joyDeck.hidden = isSensors || isVoice;
+    const isGestures = nextSource === INPUT_SOURCES.GESTURES;
+    if (joyDeck) joyDeck.hidden = isSensors || isVoice || isGestures;
     if (sensorDeck) sensorDeck.hidden = !isSensors;
     if (voiceDeck) voiceDeck.hidden = !isVoice;
+    if (gesturesDeck) gesturesDeck.hidden = !isGestures;
 
     if (twinBox) {
       if (isSensors && hostSensors) {
@@ -1131,6 +1169,8 @@ class ExcavatorControlApp {
       } else if (isVoice && hostVoice) {
         hostVoice.appendChild(twinBox);
         this.drawIdleVoiceWaveform();
+      } else if (isGestures && hostGestures) {
+        hostGestures.appendChild(twinBox);
       } else if (hostJoy) {
         hostJoy.appendChild(twinBox);
       }
@@ -1138,6 +1178,46 @@ class ExcavatorControlApp {
         requestAnimationFrame(() => this.digitalTwin.mountToSlot('mini'));
       }
     }
+  }
+
+  renderGesturesUi({ state, status, gestureText, activeCode } = {}) {
+    const badge = document.getElementById('gesture-camera-badge');
+    const btnCam = document.getElementById('btn-gesture-camera');
+    const label = document.getElementById('gesture-detected-label');
+
+    if (badge && status) {
+      badge.textContent = status;
+      badge.className =
+        state === 'ready' || state === 'moving'
+          ? 'badge rounded-pill text-bg-success'
+          : state === 'loading'
+          ? 'badge rounded-pill text-bg-warning'
+          : state === 'error'
+          ? 'badge rounded-pill text-bg-danger'
+          : 'badge rounded-pill text-bg-secondary';
+    }
+
+    if (btnCam) {
+      const active = state === 'ready' || state === 'moving' || state === 'loading';
+      btnCam.innerHTML = active
+        ? '<i class="bi bi-camera-video-off-fill me-1" aria-hidden="true"></i>Pausar'
+        : '<i class="bi bi-camera-video-fill me-1" aria-hidden="true"></i>Activar';
+      btnCam.classList.toggle('btn-outline-light', active);
+      btnCam.classList.toggle('btn-purple-primary', !active);
+    }
+
+    if (label && gestureText) {
+      label.textContent = gestureText;
+    }
+
+    document.querySelectorAll('[data-gesture-code]').forEach((card) => {
+      const code = Number(card.getAttribute('data-gesture-code'));
+      const isActive = activeCode !== null && activeCode !== undefined && code === Number(activeCode);
+      card.classList.toggle('border-purple', isActive);
+      card.classList.toggle('border-secondary', !isActive);
+      card.style.background = isActive ? 'rgba(168,85,247,0.24)' : 'transparent';
+      card.style.boxShadow = isActive ? '0 0 12px rgba(168,85,247,0.45)' : 'none';
+    });
   }
 
   renderVoiceUi({ state, status, transcript, command, waveform, rms } = {}) {
