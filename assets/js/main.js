@@ -579,6 +579,17 @@ class ExcavatorControlApp {
     document.getElementById('btn-close-login')?.addEventListener('click', closeLoginModal);
     document.getElementById('btn-cancel-login')?.addEventListener('click', closeLoginModal);
 
+    document.getElementById('btn-toggle-login-password')?.addEventListener('click', (e) => {
+      const pwdInput = document.getElementById('login-password-input');
+      const icon = e.currentTarget?.querySelector('i');
+      if (!pwdInput) return;
+      const show = pwdInput.type === 'password';
+      pwdInput.type = show ? 'text' : 'password';
+      if (icon) {
+        icon.className = show ? 'bi bi-eye-slash' : 'bi bi-eye';
+      }
+    });
+
     if (loginForm) {
       loginForm.addEventListener('submit', async (e) => {
         e.preventDefault();

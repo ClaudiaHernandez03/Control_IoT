@@ -1240,27 +1240,33 @@
     Desarrollado por Claudia America Hernandez Jimenez · 2026
   </footer>
 
-  <!-- MODAL DE INICIO DE SESIÓN MINIMALISTA -->
+  <!-- MODAL DE ACCESO A LA PLATAFORMA -->
   <div
     id="auth-login-modal"
     class="position-fixed top-0 start-0 w-100 h-100 align-items-center justify-content-center p-3"
-    style="z-index: 2000; background: rgba(6, 8, 18, 0.82); backdrop-filter: blur(8px);"
+    style="z-index: 2000; background: rgba(6, 7, 15, 0.84); backdrop-filter: blur(8px);"
     role="dialog"
     aria-modal="true"
     aria-labelledby="auth-login-title"
     hidden
   >
     <div
-      class="position-relative p-4 text-center"
+      class="position-relative overflow-hidden p-4"
       style="
-        max-width: 350px;
+        max-width: 375px;
         width: 100%;
-        border-radius: 20px;
-        background: linear-gradient(180deg, #1b1f38 0%, #111427 100%);
+        border-radius: 16px;
+        background: #121024;
         border: 1px solid rgba(168, 85, 247, 0.35);
-        box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+        box-shadow: 0 22px 55px rgba(0, 0, 0, 0.72), 0 0 32px rgba(168, 85, 247, 0.14);
       "
     >
+      <div
+        class="position-absolute top-0 start-0 w-100"
+        style="height: 3px; background: linear-gradient(90deg, #a855f7, #f59e0b);"
+        aria-hidden="true"
+      ></div>
+
       <button
         type="button"
         id="btn-close-login"
@@ -1268,67 +1274,81 @@
         aria-label="Cerrar"
       ></button>
 
-      <div
-        class="mx-auto mb-3 d-grid"
-        style="
-          width: 72px;
-          height: 72px;
-          place-items: center;
-          border-radius: 50%;
-          background: rgba(168, 85, 247, 0.16);
-          border: 1px solid rgba(168, 85, 247, 0.38);
-          font-size: 2rem;
-          color: #c084fc;
-        "
-        aria-hidden="true"
-      >
-        <i class="bi bi-person-fill"></i>
+      <div class="d-flex align-items-center gap-3 mb-3">
+        <div
+          class="d-grid flex-shrink-0"
+          style="
+            width: 46px;
+            height: 46px;
+            place-items: center;
+            border-radius: 12px;
+            background: rgba(168, 85, 247, 0.16);
+            border: 1px solid rgba(168, 85, 247, 0.4);
+            font-size: 1.35rem;
+            color: #c084fc;
+          "
+          aria-hidden="true"
+        >
+          <i class="bi bi-shield-lock-fill"></i>
+        </div>
+        <div>
+          <h2 id="auth-login-title" class="h5 fw-bold text-white mb-0">Acceso a la Plataforma</h2>
+          <span class="small text-secondary">Control IoT</span>
+        </div>
       </div>
 
-      <h2 id="auth-login-title" class="h4 fw-semibold text-white mb-3">Iniciar sesión</h2>
-
-      <div id="auth-login-error" class="alert alert-danger py-2 px-3 small mb-3 text-start" role="alert" hidden></div>
+      <div id="auth-login-error" class="alert alert-danger py-2 px-3 small mb-3" role="alert" hidden></div>
 
       <form id="form-auth-login" class="d-flex flex-column gap-3">
-        <div
-          class="d-flex align-items-center px-3"
-          style="height: 44px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(148, 163, 184, 0.22);"
-        >
-          <i class="bi bi-person-fill text-secondary me-2" aria-hidden="true"></i>
-          <input
-            type="text"
-            id="login-username-input"
-            class="form-control form-control-sm bg-transparent border-0 text-white shadow-none p-0"
-            placeholder="Usuario..."
-            autocomplete="username"
-            aria-label="Usuario"
-            required
-          />
+        <div>
+          <label for="login-username-input" class="form-label small text-secondary mb-1">Usuario</label>
+          <div class="input-group input-group-sm">
+            <span class="input-group-text dark-purple-input border-end-0 text-purple-light">
+              <i class="bi bi-person" aria-hidden="true"></i>
+            </span>
+            <input
+              type="text"
+              id="login-username-input"
+              class="form-control dark-purple-input border-start-0"
+              placeholder="Nombre de usuario o correo"
+              autocomplete="username"
+              required
+            />
+          </div>
         </div>
 
-        <div
-          class="d-flex align-items-center px-3"
-          style="height: 44px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(148, 163, 184, 0.22);"
-        >
-          <i class="bi bi-lock-fill text-secondary me-2" aria-hidden="true"></i>
-          <input
-            type="password"
-            id="login-password-input"
-            class="form-control form-control-sm bg-transparent border-0 text-white shadow-none p-0"
-            placeholder="Contraseña..."
-            autocomplete="current-password"
-            aria-label="Contraseña"
-            required
-          />
+        <div>
+          <label for="login-password-input" class="form-label small text-secondary mb-1">Contraseña</label>
+          <div class="input-group input-group-sm">
+            <span class="input-group-text dark-purple-input border-end-0 text-purple-light">
+              <i class="bi bi-key" aria-hidden="true"></i>
+            </span>
+            <input
+              type="password"
+              id="login-password-input"
+              class="form-control dark-purple-input border-start-0 border-end-0"
+              placeholder="Contraseña"
+              autocomplete="current-password"
+              required
+            />
+            <button
+              type="button"
+              id="btn-toggle-login-password"
+              class="btn dark-purple-input border-start-0 text-secondary"
+              aria-label="Mostrar u ocultar contraseña"
+            >
+              <i class="bi bi-eye" aria-hidden="true"></i>
+            </button>
+          </div>
         </div>
 
         <button
           type="submit"
           id="btn-submit-login"
-          class="btn btn-purple-primary fw-semibold w-100 mt-1"
-          style="height: 44px; border-radius: 999px; font-size: 0.95rem;"
+          class="btn btn-purple-primary fw-semibold w-100 py-2 mt-1"
+          style="border-radius: 10px;"
         >
-          Ingresar
+          Entrar
         </button>
       </form>
     </div>
