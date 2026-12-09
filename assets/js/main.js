@@ -152,6 +152,8 @@ class ExcavatorControlApp {
           this.commandDispatcher.executeStop({ source: 'STOP_BUTTON', reason });
         }
       },
+      onSourceSwitch: (nextSource) => this.handleControlModalitySwitch(nextSource),
+      onGyroTelemetry: (telemetry) => this.renderSensorTelemetry(telemetry),
       onStatusChange: (status) => this.ui.renderInputArbitratorStatus(status)
     });
 
@@ -384,6 +386,31 @@ class ExcavatorControlApp {
         const src = btn.getAttribute('data-input-source');
         if (src) await this.inputArbitrator.switchSource(src);
       });
+    });
+
+    document.querySelectorAll('[data-sensor-submode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sub = btn.getAttribute('data-sensor-submode');
+        if (!sub) return;
+        this.inputArbitrator.setSensorSubMode(sub);
+        document.querySelectorAll('[data-sensor-submode]').forEach((b) => {
+          const active = b.getAttribute('data-sensor-submode') === sub;
+          b.classList.toggle('btn-purple-primary', active);
+          b.classList.toggle('active', active);
+          b.classList.toggle('btn-outline-light', !active);
+        });
+      });
+    });
+
+    document.getElementById('btn-sensor-calibrate')?.addEventListener('click', async () => {
+      await this.inputArbitrator.calibrateGyro();
+    });
+
+    document.getElementById('btn-sensor-stop')?.addEventListener('click', () => {
+      this.digitalTwin.triggerEmergencyStop('BOTÓN DETENER (SENSORES)');
+      if (this.digitalTwin.isRealModeArmed()) {
+        this.commandDispatcher.executeStop({ source: 'GYRO', reason: 'BOTÓN DETENER (SENSORES)' });
+      }
     });
 
     const btnConfirmVoice = document.getElementById('btn-confirm-voice');
@@ -981,6 +1008,47 @@ class ExcavatorControlApp {
         });
       }
       this.demoController.handleWebSocketEvent(wsEvent);
+    }
+  }
+
+  handleControlModalitySwitch(nextSource) {
+    const joyDeck = document.getElementById('control-joystick-deck');
+    const sensorDeck = document.getElementById('control-sensors-deck');
+    const twinBox = document.getElementById('twin-mini-stage-box');
+    const hostJoy = document.getElementById('twin-host-joystick');
+    const hostSensors = document.getElementById('twin-host-sensors');
+
+    const isSensors = nextSource === 'GYRO';
+    if (joyDeck) joyDeck.hidden = isSensors;
+    if (sensorDeck) sensorDeck.hidden = !isSensors;
+
+    if (twinBox) {
+      if (isSensors && hostSensors) {
+        hostSensors.appendChild(twinBox);
+      } else if (!isSensors && hostJoy) {
+        hostJoy.appendChild(twinBox);
+      }
+      if (this.activeView === 'control') {
+        requestAnimationFrame(() => this.digitalTwin.mountToSlot('mini'));
+      }
+    }
+  }
+
+  renderSensorTelemetry({ beta = 0, gamma = 0, alpha = 0, label = 'NEUTRAL' } = {}) {
+    const xEl = document.getElementById('sensor-val-x');
+    const yEl = document.getElementById('sensor-val-y');
+    const zEl = document.getElementById('sensor-val-z');
+    const pillEl = document.getElementById('sensor-status-pill');
+
+    if (xEl) xEl.textContent = `${Number(gamma).toFixed(1)}°`;
+    if (yEl) yEl.textContent = `${Number(beta).toFixed(1)}°`;
+    if (zEl) zEl.textContent = `${Number(alpha).toFixed(1)}°`;
+    if (pillEl) {
+      const isNeutral = !label || label === 'NEUTRAL';
+      pillEl.textContent = isNeutral ? 'En línea · Neutral' : `Activo · ${label}`;
+      pillEl.className = isNeutral
+        ? 'badge rounded-pill text-bg-success px-2 py-1'
+        : 'badge rounded-pill text-bg-warning px-2 py-1';
     }
   }
 }

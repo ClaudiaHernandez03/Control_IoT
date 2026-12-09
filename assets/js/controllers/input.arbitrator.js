@@ -41,16 +41,28 @@ export class InputArbitrator {
    * @param {(reason: string) => void} options.onStop
    * @param {(status: object) => void} [options.onStatusChange]
    */
-  constructor({ onCommand, onStop, onStatusChange = null }) {
+  constructor({
+    onCommand,
+    onStop,
+    onStatusChange = null,
+    onSourceSwitch = null,
+    onGyroTelemetry = null
+  }) {
     this.onCommand = onCommand;
     this.onStop = onStop;
     this.onStatusChange = onStatusChange;
+    this.onSourceSwitch = onSourceSwitch;
+    this.onGyroTelemetry = onGyroTelemetry;
 
     this.activeSource = INPUT_SOURCES.JOYSTICK;
     this.pendingVoiceCommand = null;
 
     this.gyroHandler = null;
+    this.motionHandler = null;
     this.lastGyroCode = null;
+    this.sensorSubMode = 'MOVER'; // 'MOVER' | 'GIRO' | 'BRAZO'
+    this.gyroBaseline = { beta: 0, gamma: 0, alpha: 0, calibrated: false };
+    this.lastShakeAt = 0;
     this.speechRecognition = null;
   }
 
@@ -71,6 +83,8 @@ export class InputArbitrator {
     this.activeSource = nextSource;
     this.pendingVoiceCommand = null;
 
+    this.onSourceSwitch?.(nextSource, this.activeSource);
+
     if (nextSource === INPUT_SOURCES.GYRO) {
       await this.#enableGyro();
     } else if (nextSource === INPUT_SOURCES.VOICE) {
@@ -80,11 +94,33 @@ export class InputArbitrator {
     this.#emitStatus(`Modalidad activa: ${nextSource}`);
   }
 
+  setSensorSubMode(subMode) {
+    if (!['MOVER', 'GIRO', 'BRAZO'].includes(subMode)) return;
+    if (this.sensorSubMode === subMode) return;
+    this.sensorSubMode = subMode;
+    this.lastGyroCode = null;
+    this.onStop?.(`CAMBIO_SUBMODO_SENSORES_${subMode}`);
+    this.#emitStatus(`Sensores: modo ${subMode}`);
+  }
+
+  async calibrateGyro() {
+    this.gyroBaseline.calibrated = false;
+    this.lastGyroCode = null;
+    if (!this.gyroHandler && this.activeSource === INPUT_SOURCES.GYRO) {
+      await this.#enableGyro();
+    }
+    this.#emitStatus('Sensores calibrados en posición neutral');
+  }
+
   #teardownCurrentSource() {
     if (this.gyroHandler) {
       window.removeEventListener('deviceorientation', this.gyroHandler);
       this.gyroHandler = null;
       this.lastGyroCode = null;
+    }
+    if (this.motionHandler) {
+      window.removeEventListener('devicemotion', this.motionHandler);
+      this.motionHandler = null;
     }
     if (this.speechRecognition) {
       try {
@@ -115,27 +151,64 @@ export class InputArbitrator {
       }
     }
 
+    this.gyroBaseline.calibrated = false;
+
     this.gyroHandler = (evt) => {
       if (this.activeSource !== INPUT_SOURCES.GYRO) return;
-      const beta = Number(evt.beta ?? 0);   // inclinación adelante/atrás
-      const gamma = Number(evt.gamma ?? 0); // inclinación izq/der
+      const rawBeta = Number(evt.beta ?? 0);
+      const rawGamma = Number(evt.gamma ?? 0);
+      const rawAlpha = Number(evt.alpha ?? 0);
+      if (!this.gyroBaseline.calibrated) {
+        this.gyroBaseline = { beta: rawBeta, gamma: rawGamma, alpha: rawAlpha, calibrated: true };
+      }
+
+      const beta = rawBeta - this.gyroBaseline.beta;
+      const gamma = rawGamma - this.gyroBaseline.gamma;
+      const alpha = ((rawAlpha - this.gyroBaseline.alpha + 540) % 360) - 180;
 
       let code = null;
       let label = 'NEUTRAL';
 
-      if (beta < -18) {
-        code = 1;
-        label = 'Avanzar (Giroscopio)';
-      } else if (beta > 22) {
-        code = 2;
-        label = 'Retroceder (Giroscopio)';
-      } else if (gamma < -20) {
-        code = 3;
-        label = 'Girar izquierda (Giroscopio)';
-      } else if (gamma > 20) {
-        code = 4;
-        label = 'Girar derecha (Giroscopio)';
+      if (this.sensorSubMode === 'MOVER') {
+        if (beta < -18) {
+          code = 1;
+          label = 'Avanzar';
+        } else if (beta > 20) {
+          code = 2;
+          label = 'Retroceder';
+        } else if (gamma < -20) {
+          code = 3;
+          label = 'Girar izquierda';
+        } else if (gamma > 20) {
+          code = 4;
+          label = 'Girar derecha';
+        }
+      } else if (this.sensorSubMode === 'GIRO') {
+        if (gamma < -20) {
+          code = 7;
+          label = 'Girar torre izquierda';
+        } else if (gamma > 20) {
+          code = 8;
+          label = 'Girar torre derecha';
+        }
+      } else if (this.sensorSubMode === 'BRAZO') {
+        if (beta > 18) {
+          code = 5;
+          label = 'Mover brazo arriba';
+        } else if (beta < -18) {
+          code = 6;
+          label = 'Mover brazo abajo';
+        }
       }
+
+      this.onGyroTelemetry?.({
+        beta,
+        gamma,
+        alpha,
+        code,
+        label,
+        subMode: this.sensorSubMode
+      });
 
       if (code === this.lastGyroCode) return;
       this.lastGyroCode = code;
@@ -143,12 +216,31 @@ export class InputArbitrator {
       if (code === null) {
         this.onStop?.('GYRO_NEUTRAL');
       } else {
-        this.onCommand?.(code, INPUT_SOURCES.GYRO, label);
+        this.onCommand?.(code, INPUT_SOURCES.GYRO, `${label} (Sensores)`);
+      }
+    };
+
+    // Sacudida vertical del brazo con SHAKE_SIGN = -1 (arriba -> #5, abajo -> #6)
+    this.motionHandler = (evt) => {
+      if (this.activeSource !== INPUT_SOURCES.GYRO) return;
+      const az = Number(evt.acceleration?.z ?? 0);
+      const now = Date.now();
+      if (Math.abs(az) < 5.0 || now - this.lastShakeAt < 650) return;
+
+      const signed = az * -1; // SHAKE_SIGN = -1
+      this.lastShakeAt = now;
+      if (signed > 0) {
+        this.onCommand?.(5, INPUT_SOURCES.GYRO, 'Mover brazo arriba (Sensor)');
+        this.onGyroTelemetry?.({ beta: 0, gamma: 0, alpha: 0, code: 5, label: 'Mover brazo arriba', subMode: this.sensorSubMode });
+      } else {
+        this.onCommand?.(6, INPUT_SOURCES.GYRO, 'Mover brazo abajo (Sensor)');
+        this.onGyroTelemetry?.({ beta: 0, gamma: 0, alpha: 0, code: 6, label: 'Mover brazo abajo', subMode: this.sensorSubMode });
       }
     };
 
     window.addEventListener('deviceorientation', this.gyroHandler);
-    this.#emitStatus('Giroscopio activo · Inclina el dispositivo (zona muerta ±18°)');
+    window.addEventListener('devicemotion', this.motionHandler);
+    this.#emitStatus('Sensores en línea · Inclina el teléfono (zona muerta ±18°)');
   }
 
   #enableVoice() {

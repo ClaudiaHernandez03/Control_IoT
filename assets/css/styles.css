@@ -40,6 +40,10 @@ main,
   overscroll-behavior-y: none !important;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 html,
 body {
   min-height: 100dvh;
