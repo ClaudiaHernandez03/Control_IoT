@@ -154,11 +154,11 @@
   </header>
 
   <!-- ===================================================================== -->
-  <!-- BARRA DE 4 VENTANAS INDEPENDIENTES (CONTROL · GEMELO 3D · MONITOREO · ADMINISTRACIÓN) -->
+  <!-- BARRA DE VENTANAS PRINCIPALES (CONTROL · MONITOREO · ADMINISTRACIÓN) -->
   <!-- ===================================================================== -->
-  <nav class="cat-tabs-bar py-2" aria-label="Navegación principal de las 4 ventanas" role="tablist">
+  <nav class="cat-tabs-bar py-2" aria-label="Navegación principal" role="tablist">
     <div class="container-fluid px-3 px-lg-4">
-      <div class="cat-tabs-grid-4">
+      <div class="cat-tabs-grid-3">
         <button
           type="button"
           class="cat-tab-pill active"
@@ -169,18 +169,6 @@
         >
           <i class="bi bi-controller" aria-hidden="true"></i>
           <span>Control</span>
-        </button>
-
-        <button
-          type="button"
-          class="cat-tab-pill"
-          data-nav-view="gemelo"
-          role="tab"
-          aria-selected="false"
-          aria-controls="view-gemelo"
-        >
-          <i class="bi bi-box-seam-fill" aria-hidden="true"></i>
-          <span>Gemelo 3D</span>
         </button>
 
         <button
@@ -218,6 +206,40 @@
     <!-- VENTANA 1 (INDEPENDIENTE): CONTROL (4.1 — DOBLE JOYSTICK + DETENER + FUNCIONES) -->
     <!-- ===================================================================== -->
     <div id="view-control" class="view-section active-view flex-grow-1" role="tabpanel">
+      <!-- Barra superior de Control: Modalidades arriba + Modo DEMO Local / REAL -->
+      <div class="twin-safety-bar d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2 px-1">
+        <div class="btn-group btn-group-sm" role="group" aria-label="Modalidad de entrada activa">
+          <button type="button" class="btn btn-purple-primary active px-3" data-input-source="JOYSTICK" title="Control por Joystick">
+            <i class="bi bi-joystick me-1" aria-hidden="true"></i>Joystick
+          </button>
+          <button type="button" class="btn btn-outline-light px-3" data-input-source="GYRO" title="Control por Sensores">
+            <i class="bi bi-phone-flip me-1" aria-hidden="true"></i>Sensores
+          </button>
+          <button type="button" class="btn btn-outline-light px-3" data-input-source="VOICE" title="Control por Voz">
+            <i class="bi bi-mic-fill me-1" aria-hidden="true"></i>Voz
+          </button>
+          <button type="button" class="btn btn-outline-light px-3" data-input-source="GESTURES" title="Control por Gestos">
+            <i class="bi bi-hand-index-thumb me-1" aria-hidden="true"></i>Gestos
+          </button>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 ms-auto">
+          <div id="input-arbitrator-status" class="small text-secondary" hidden></div>
+          <button type="button" id="btn-confirm-voice" class="btn btn-sm btn-success fw-bold" hidden>
+            <i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>Confirmar voz
+          </button>
+          <button
+            type="button"
+            id="btn-toggle-real-mode"
+            class="btn btn-sm btn-outline-warning fw-bold"
+            title="DEMO Local es el modo seguro predeterminado. Armar REAL requiere API y WSS en línea."
+          >
+            <i class="bi bi-shield-lock-fill me-1" aria-hidden="true"></i>
+            <span id="real-mode-btn-label">DEMO Local (Seguro) · Armar REAL</span>
+          </button>
+        </div>
+      </div>
+
       <div class="row g-3 align-items-stretch rc-deck-zone my-auto">
         <!-- COLUMNA IZQUIERDA: JOYSTICK IZQUIERDO (50% en móvil para verse lado a lado sin deslizar) -->
         <div class="col-6 col-lg-4 order-2 order-lg-1">
@@ -349,39 +371,6 @@
                   <i class="bi bi-chevron-right" aria-hidden="true"></i>
                 </button>
               </div>
-            </div>
-
-            <!-- Barra de Seguridad Operativa (DEMO Local predeterminado vs REAL Armado) + 4 Modalidades -->
-            <div class="twin-safety-bar mb-1">
-              <div class="d-flex align-items-center justify-content-between gap-1 mb-1">
-                <button
-                  type="button"
-                  id="btn-toggle-real-mode"
-                  class="btn btn-xs btn-outline-warning fw-bold flex-grow-1"
-                  title="DEMO Local es el modo seguro predeterminado. Armar REAL requiere API y WSS en línea."
-                >
-                  <i class="bi bi-shield-lock-fill me-1" aria-hidden="true"></i>
-                  <span id="real-mode-btn-label">DEMO Local (Seguro) · Clic para Armar REAL</span>
-                </button>
-              </div>
-              <div class="btn-group btn-group-sm w-100" role="group" aria-label="Modalidad de entrada activa">
-                <button type="button" class="btn btn-purple-primary active" data-input-source="JOYSTICK" title="Control por Joystick">
-                  <i class="bi bi-joystick" aria-hidden="true"></i> Joy
-                </button>
-                <button type="button" class="btn btn-outline-light" data-input-source="GYRO" title="Control por Giroscopio">
-                  <i class="bi bi-phone-flip" aria-hidden="true"></i> Giro
-                </button>
-                <button type="button" class="btn btn-outline-light" data-input-source="VOICE" title="Control por Voz con confirmación">
-                  <i class="bi bi-mic-fill" aria-hidden="true"></i> Voz
-                </button>
-                <button type="button" class="btn btn-outline-light" data-input-source="GESTURES" title="Control por Gestos (umbral ≥80%)">
-                  <i class="bi bi-hand-index-thumb" aria-hidden="true"></i> Gestos
-                </button>
-              </div>
-              <div id="input-arbitrator-status" class="small text-secondary text-center mt-1" hidden></div>
-              <button type="button" id="btn-confirm-voice" class="btn btn-sm btn-success w-100 mt-1 fw-bold" hidden>
-                <i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i> Confirmar comando de voz
-              </button>
             </div>
 
             <!-- Gemelo Digital 3D en Vivo (con respaldo visual si WebGL no está disponible) -->
