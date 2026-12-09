@@ -212,6 +212,7 @@ export class DigitalTwinController {
   resizeToHost() {
     if (!this.webglAvailable || !this.renderer || !this.camera || !this.canvasHost) return;
     const rect = this.canvasHost.getBoundingClientRect();
+    if (rect.width < 10 || rect.height < 10) return;
     const width = Math.max(120, Math.floor(rect.width));
     const height = Math.max(120, Math.floor(rect.height));
     this.camera.aspect = width / height;
