@@ -353,6 +353,27 @@ export class IotApiService {
   async getAuthUsers() {
     return this.client.get('/api/auth/usuarios');
   }
+
+  /**
+   * 29. Alta de usuario o administrador en `usuarios_iot`
+   */
+  async createAdminUser({ nombre, username, correo, password, rol = 'USUARIO' }) {
+    return this.client.post('/api/admin/usuarios', {
+      nombre: String(nombre || '').trim(),
+      username: String(username || '').trim().toLowerCase(),
+      correo: String(correo || '').trim().toLowerCase(),
+      password: String(password || ''),
+      rol: String(rol || 'USUARIO').trim().toUpperCase(),
+      activo: 1
+    });
+  }
+
+  /**
+   * 30. Baja lógica de usuario (`activo = 0`) e invalidación de sesiones
+   */
+  async deactivateAdminUser(idUsuario) {
+    return this.client.delete(`/api/admin/usuarios/${Number(idUsuario)}`);
+  }
 }
 
 export const iotApiService = new IotApiService();

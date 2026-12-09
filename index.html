@@ -896,6 +896,67 @@
             </section>
           </div>
         </div>
+
+        <!-- ALTA Y BAJA DE USUARIOS Y ADMINISTRADORES (SOLO ADMIN) -->
+        <div data-admin-only="true" class="row g-2 mt-1">
+          <div class="col-12 col-lg-5">
+            <section class="joy-panel-card h-100">
+              <div class="control-card-header py-1 mb-2">
+                <h2 class="section-title">
+                  <i class="bi bi-person-plus-fill" aria-hidden="true"></i>
+                  Alta de Usuarios y Administradores
+                </h2>
+              </div>
+              <form id="form-admin-new-user" class="row g-1">
+                <div class="col-12">
+                  <input type="text" id="new-user-fullname" class="form-control form-control-sm dark-purple-input" placeholder="Nombre completo..." required />
+                </div>
+                <div class="col-6">
+                  <input type="text" id="new-user-username" class="form-control form-control-sm dark-purple-input" placeholder="Usuario (login)..." required />
+                </div>
+                <div class="col-6">
+                  <input type="email" id="new-user-email" class="form-control form-control-sm dark-purple-input" placeholder="correo@iot.mx" required />
+                </div>
+                <div class="col-5">
+                  <select id="new-user-role" class="form-select form-select-sm dark-purple-input">
+                    <option value="USUARIO">USUARIO</option>
+                    <option value="ADMIN">ADMIN</option>
+                  </select>
+                </div>
+                <div class="col-7">
+                  <input type="password" id="new-user-password" class="form-control form-control-sm dark-purple-input" placeholder="Contraseña..." required />
+                </div>
+                <div class="col-12 mt-1">
+                  <button type="submit" class="btn btn-sm btn-purple-primary w-100 fw-bold">+ Dar de alta usuario</button>
+                </div>
+              </form>
+            </section>
+          </div>
+
+          <div class="col-12 col-lg-7">
+            <section class="joy-panel-card h-100">
+              <div class="control-card-header py-1 mb-1">
+                <h2 class="section-title">
+                  <i class="bi bi-people-fill" aria-hidden="true"></i>
+                  Usuarios Registrados (usuarios_iot)
+                </h2>
+              </div>
+              <table class="table table-dark-purple table-monitoreo-compact align-middle mb-0 w-100">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Nombre</th>
+                    <th>Usuario</th>
+                    <th>Rol</th>
+                    <th>Estado</th>
+                    <th class="text-end">Baja</th>
+                  </tr>
+                </thead>
+                <tbody id="admin-users-tbody"></tbody>
+              </table>
+            </section>
+          </div>
+        </div>
       </div>
 
       <!-- SUB-VISTA 2: EDITOR VISUAL DE SECUENCIAS DEMO EN AMAZON RDS -->
@@ -1355,6 +1416,6 @@
   </div>
 
   <!-- Punto de entrada modular ES6 -->
-  <script type="module" src="./assets/js/main.js?v=20261209-2"></script>
+  <script type="module" src="./assets/js/main.js?v=20261209-3"></script>
 </body>
 </html>

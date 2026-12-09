@@ -99,6 +99,7 @@ export class AdminController {
 
     this.models = [...DEFAULT_COMMERCIAL_MODELS];
     this.clients = [...DEFAULT_CLIENTS];
+    this.users = [...DEFAULT_CLIENTS];
     this.units = [];
     this.commands = [];
     this.demos = [];
@@ -147,7 +148,8 @@ export class AdminController {
         try {
           const rbacRes = await this.apiService.getAdminRbacState();
           if (Array.isArray(rbacRes?.usuarios) && rbacRes.usuarios.length > 0) {
-            this.clients = rbacRes.usuarios.filter((u) => u.rol !== 'ADMIN');
+            this.users = rbacRes.usuarios.slice();
+            this.clients = rbacRes.usuarios.filter((u) => u.rol !== 'ADMIN' && Number(u.activo ?? 1) === 1);
           }
           if (Array.isArray(rbacRes?.asignaciones)) {
             for (const a of rbacRes.asignaciones) {
@@ -679,6 +681,82 @@ export class AdminController {
   }
 
   /**
+   * Da de alta un nuevo Usuario o Administrador en `usuarios_iot` (`POST /api/admin/usuarios`).
+   */
+  async createSystemUser({ nombre, username, correo, password, rol = 'USUARIO' }) {
+    if (this.currentRole !== ROLES.ADMIN) {
+      this.emitFeedback({
+        type: 'danger',
+        title: '403 Acceso Denegado',
+        message: 'Solo el Administrador puede dar de alta usuarios o administradores.'
+      });
+      return false;
+    }
+
+    try {
+      const res = await this.apiService.createAdminUser({ nombre, username, correo, password, rol });
+      this.recordAudit('ADMIN', 'ALTA_USUARIO_RDS', `${username} (${rol})`, 'OK');
+      await this.loadAdminData();
+      this.emitFeedback({
+        type: 'success',
+        title: 'Usuario registrado en RDS',
+        message: res?.mensaje || `Usuario "${username}" (${rol}) dado de alta correctamente.`
+      });
+      return true;
+    } catch (error) {
+      this.emitFeedback({
+        type: 'danger',
+        title: 'Error al registrar usuario',
+        message: error?.message || 'No se pudo registrar el usuario.'
+      });
+      return false;
+    }
+  }
+
+  /**
+   * Da de baja lógica a un usuario (`DELETE /api/admin/usuarios/{id}`) e invalida sus sesiones.
+   */
+  async deactivateSystemUser(idUsuario) {
+    if (this.currentRole !== ROLES.ADMIN) {
+      this.emitFeedback({
+        type: 'danger',
+        title: '403 Acceso Denegado',
+        message: 'Solo el Administrador puede dar de baja usuarios.'
+      });
+      return false;
+    }
+
+    const targetId = Number(idUsuario);
+    if (this.authenticatedUser && Number(this.authenticatedUser.id_usuario) === targetId) {
+      this.emitFeedback({
+        type: 'warning',
+        title: 'Operación no permitida',
+        message: 'No puedes dar de baja tu propia cuenta mientras tienes la sesión abierta.'
+      });
+      return false;
+    }
+
+    try {
+      const res = await this.apiService.deactivateAdminUser(targetId);
+      this.recordAudit('ADMIN', 'BAJA_USUARIO_RDS', `Usuario #${targetId}`, 'OK');
+      await this.loadAdminData();
+      this.emitFeedback({
+        type: 'success',
+        title: 'Usuario dado de baja',
+        message: res?.mensaje || `Usuario #${targetId} desactivado correctamente.`
+      });
+      return true;
+    } catch (error) {
+      this.emitFeedback({
+        type: 'danger',
+        title: 'Error al dar de baja',
+        message: error?.message || 'No se pudo desactivar el usuario.'
+      });
+      return false;
+    }
+  }
+
+  /**
    * Edita nombre y descripción de la DEMO seleccionada en Amazon RDS (`PUT /api/demos/{id}`).
    */
   async updateEditingDemo({ nombre, descripcion }) {
@@ -1131,6 +1209,7 @@ export class AdminController {
       },
       models: this.models.slice(),
       clients: this.clients.slice(),
+      users: this.users.slice(),
       units: this.units.slice(),
       visibleUnits,
       commands: this.commands.slice(),

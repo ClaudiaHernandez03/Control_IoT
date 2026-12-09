@@ -686,6 +686,33 @@ class ExcavatorControlApp {
       });
     }
 
+    // Formulario Alta de Usuario o Administrador en RDS
+    const formNewUser = document.getElementById('form-admin-new-user');
+    if (formNewUser) {
+      formNewUser.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const nombre = document.getElementById('new-user-fullname')?.value;
+        const username = document.getElementById('new-user-username')?.value;
+        const correo = document.getElementById('new-user-email')?.value;
+        const rol = document.getElementById('new-user-role')?.value || 'USUARIO';
+        const password = document.getElementById('new-user-password')?.value;
+
+        if (await this.adminController.createSystemUser({ nombre, username, correo, password, rol })) {
+          formNewUser.reset();
+        }
+      });
+    }
+
+    // Baja lógica de Usuario / Administrador en RDS
+    document.getElementById('admin-users-tbody')?.addEventListener('click', async (e) => {
+      const btn = e.target.closest('[data-deactivate-user-id]');
+      if (!btn) return;
+      const userId = Number(btn.getAttribute('data-deactivate-user-id'));
+      if (!userId) return;
+      if (!window.confirm(`¿Dar de baja al usuario #${userId}? Se cerrarán sus sesiones activas.`)) return;
+      await this.adminController.deactivateSystemUser(userId);
+    });
+
     // Formulario Alta de Cliente Comprador
     const formNewClient = document.getElementById('form-admin-new-client');
     if (formNewClient) {

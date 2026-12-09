@@ -803,6 +803,56 @@ export class UiRenderer {
       }
     }
 
+    // Tabla de Usuarios y Administradores (Alta / Baja)
+    const usersTbody = document.getElementById('admin-users-tbody');
+    if (usersTbody) {
+      usersTbody.replaceChildren();
+      const selfId = Number(adminSnapshot.authenticatedUser?.id_usuario || 0);
+      for (const u of adminSnapshot.users || []) {
+        const tr = document.createElement('tr');
+        const isActive = Number(u.activo ?? 1) === 1;
+        const userId = Number(u.id_usuario || u.id_cliente);
+
+        const tdId = document.createElement('td');
+        tdId.className = 'font-monospace small text-secondary';
+        tdId.textContent = `#${userId}`;
+
+        const tdName = document.createElement('td');
+        tdName.className = 'small text-white';
+        tdName.textContent = safeString(u.nombre);
+
+        const tdUser = document.createElement('td');
+        tdUser.className = 'font-monospace small text-purple-light';
+        tdUser.textContent = safeString(u.username || u.correo);
+
+        const tdRole = document.createElement('td');
+        tdRole.className = 'small fw-semibold text-light';
+        tdRole.textContent = safeString(u.rol);
+
+        const tdStatus = document.createElement('td');
+        const statusSpan = document.createElement('span');
+        statusSpan.className = isActive ? 'badge text-bg-success' : 'badge text-bg-secondary';
+        statusSpan.textContent = isActive ? 'Activo' : 'Baja';
+        tdStatus.appendChild(statusSpan);
+
+        const tdAction = document.createElement('td');
+        tdAction.className = 'text-end';
+        if (isActive && userId !== selfId && String(u.rol).toUpperCase() !== 'INVITADO') {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'btn btn-sm btn-outline-danger py-0 px-2';
+          btn.setAttribute('data-deactivate-user-id', String(userId));
+          btn.textContent = 'Dar de baja';
+          tdAction.appendChild(btn);
+        } else {
+          tdAction.textContent = '—';
+        }
+
+        tr.append(tdId, tdName, tdUser, tdRole, tdStatus, tdAction);
+        usersTbody.appendChild(tr);
+      }
+    }
+
     // Tabla de Clientes y Selectores de Asignación
     if (this.elAdminClientsTbody) {
       this.elAdminClientsTbody.replaceChildren();
