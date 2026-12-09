@@ -1160,8 +1160,8 @@ export class UiRenderer {
     if (!snapshot) return;
 
     const modeMap = {
-      REAL: { label: 'MODO REAL', cls: 'twin-mode-real' },
-      DEMO: { label: 'MODO DEMO', cls: 'twin-mode-demo' },
+      REAL: { label: 'RED AWS', cls: 'twin-mode-real' },
+      DEMO: { label: 'MODO LOCAL', cls: 'twin-mode-demo' },
       STOP: { label: 'PARO EMERGENCIA', cls: 'twin-mode-stop' }
     };
     const modeInfo = modeMap[snapshot.mode] || modeMap.REAL;
