@@ -728,21 +728,35 @@
           <!-- Izquierda: Micrófono y onda de audio en vivo -->
           <div class="col-12 col-lg-5">
             <section class="joy-panel-card h-100 d-flex flex-column align-items-center justify-content-center p-2 p-md-3" aria-label="Control por Voz">
-              <div class="position-relative d-grid w-100 mb-2" style="height:130px;place-items:center;">
-                <canvas id="voice-wave-canvas" width="360" height="120" class="w-100 h-100 position-absolute top-0 start-0"></canvas>
+              <div class="position-relative d-grid w-100 mb-2" style="height:142px;place-items:center;">
+                <canvas id="voice-wave-canvas" width="420" height="136" class="w-100 h-100 position-absolute top-0 start-0"></canvas>
                 <button
                   type="button"
                   id="btn-voice-mic"
-                  class="btn rounded-circle position-relative"
-                  style="z-index:2;width:82px;height:82px;background:radial-gradient(circle,#24173c,#0d101b);border:3px solid #a855f7;color:#fff;font-size:2rem;box-shadow:0 0 28px rgba(168,85,247,0.45);"
+                  class="btn rounded-circle position-relative d-grid"
+                  style="
+                    z-index:2;
+                    width:88px;
+                    height:88px;
+                    place-items:center;
+                    background:radial-gradient(circle at 35% 30%, #2a1a4a 0%, #0d101b 75%);
+                    border:3px solid #a855f7;
+                    color:#fff;
+                    font-size:2.1rem;
+                    box-shadow:0 0 0 7px rgba(168,85,247,0.16), 0 0 32px rgba(168,85,247,0.55), inset 0 0 18px rgba(192,132,252,0.28);
+                    transition:transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+                  "
                   aria-label="Activar o pausar micrófono tipo Alexa"
                 >
                   <i class="bi bi-mic-fill" aria-hidden="true"></i>
                 </button>
               </div>
-              <span id="voice-status-pill" class="badge rounded-pill text-bg-dark border border-success px-3 py-2">
-                Micrófono listo · Toca y di «Excavadora»
+              <span id="voice-status-pill" class="badge rounded-pill text-bg-dark border border-success px-3 py-2 mb-1">
+                Micrófono listo · Toca para activar
               </span>
+              <div class="small text-secondary text-truncate mw-100 px-2">
+                Reconocido: <span id="voice-transcript-text" class="text-purple-light fw-semibold">—</span>
+              </div>
             </section>
           </div>
 
@@ -764,7 +778,6 @@
               <span id="voice-cmd-pill" class="badge rounded-pill text-bg-secondary px-3 py-2 fs-6">
                 Sin orden activa
               </span>
-              <span id="voice-transcript-text" class="small text-secondary text-truncate">—</span>
             </div>
             <button type="button" id="btn-voice-stop" class="btn btn-sm btn-danger px-4 py-2 fw-bold">
               <i class="bi bi-stop-fill me-1" aria-hidden="true"></i>DETENER
@@ -1521,6 +1534,6 @@
   </div>
 
   <!-- Punto de entrada modular ES6 -->
-  <script type="module" src="./assets/js/main.js?v=20261209-9"></script>
+  <script type="module" src="./assets/js/main.js?v=20261209-10"></script>
 </body>
 </html>

@@ -20,8 +20,8 @@ import { MonitoringController } from './controllers/monitoring.controller.js';
 import { AdminController } from './controllers/admin.controller.js';
 import { UiRenderer } from './ui/ui.renderer.js';
 import { DigitalTwinController } from './twin/digital.twin.controller.js';
-import { InputArbitrator, INPUT_SOURCES } from './controllers/input.arbitrator.js';
-import { UnifiedVoiceModality } from './modalities/voice.alexa.modality.js';
+import { InputArbitrator, INPUT_SOURCES } from './controllers/input.arbitrator.js?v=20261209-10';
+import { UnifiedVoiceModality } from './modalities/voice.alexa.modality.js?v=20261209-10';
 
 const AUTH_SESSION_STORAGE_KEY = 'control_iot_auth_session_v1';
 
@@ -1081,6 +1081,7 @@ class ExcavatorControlApp {
         }
       } else if (isVoice && hostVoice) {
         hostVoice.appendChild(twinBox);
+        this.drawIdleVoiceWaveform();
       } else if (hostJoy) {
         hostJoy.appendChild(twinBox);
       }
@@ -1105,8 +1106,18 @@ class ExcavatorControlApp {
           : 'badge rounded-pill text-bg-dark border border-success px-3 py-2';
     }
     if (micBtn && state) {
+      const glow =
+        state === 'awake'
+          ? '0 0 0 9px rgba(34,197,94,0.22), 0 0 36px rgba(34,197,94,0.7), inset 0 0 18px rgba(74,222,128,0.3)'
+          : state === 'moving'
+          ? '0 0 0 9px rgba(245,158,11,0.22), 0 0 36px rgba(245,158,11,0.65), inset 0 0 18px rgba(251,191,36,0.3)'
+          : state === 'listening'
+          ? '0 0 0 9px rgba(168,85,247,0.24), 0 0 36px rgba(168,85,247,0.7), inset 0 0 18px rgba(192,132,252,0.35)'
+          : '0 0 0 7px rgba(168,85,247,0.16), 0 0 32px rgba(168,85,247,0.55), inset 0 0 18px rgba(192,132,252,0.28)';
       micBtn.style.borderColor =
         state === 'awake' ? '#22c55e' : state === 'moving' ? '#fbbf24' : state === 'listening' ? '#c084fc' : '#a855f7';
+      micBtn.style.boxShadow = glow;
+      if (state === 'idle') this.drawIdleVoiceWaveform();
     }
     if (transcript !== undefined) {
       const tEl = document.getElementById('voice-transcript-text');
@@ -1131,16 +1142,57 @@ class ExcavatorControlApp {
         const { width, height } = canvas;
         ctx.clearRect(0, 0, width, height);
         const midY = height / 2;
-        const bars = 18;
-        const step = width / bars;
-        for (let i = 0; i < bars; i += 1) {
-          const norm = Math.abs((waveform[Math.floor((i / bars) * waveform.length)] - 128) / 128);
-          const h = Math.max(4, Math.min(midY - 6, norm * 160 + (rms || 0) * 320));
+        const centerX = width / 2;
+        const ringGap = 54;
+        const barCount = 14;
+        const step = (centerX - ringGap - 12) / barCount;
+        for (let i = 0; i < barCount; i += 1) {
+          const sampleIdx = Math.floor((i / barCount) * waveform.length);
+          const norm = Math.abs((waveform[sampleIdx] - 128) / 128);
+          const env = Math.sin(((barCount - i) / barCount) * Math.PI * 0.85);
+          const barH = Math.max(5, Math.min(midY - 8, (norm * 165 + (rms || 0) * 340) * (0.45 + env * 0.85)));
           ctx.fillStyle = (rms || 0) > 0.008 ? '#fbbf24' : '#c084fc';
-          ctx.fillRect(i * step + 4, midY - h, Math.max(3, step - 8), h * 2);
+          ctx.globalAlpha = 0.45 + (1 - i / barCount) * 0.55;
+          const offset = ringGap + i * step;
+          const barW = Math.max(3, step * 0.48);
+          ctx.beginPath();
+          ctx.roundRect(centerX + offset, midY - barH, barW, barH * 2, 3);
+          ctx.fill();
+          ctx.beginPath();
+          ctx.roundRect(centerX - offset - barW, midY - barH, barW, barH * 2, 3);
+          ctx.fill();
         }
+        ctx.globalAlpha = 1;
       }
     }
+  }
+
+  drawIdleVoiceWaveform() {
+    const canvas = document.getElementById('voice-wave-canvas');
+    const ctx = canvas?.getContext('2d');
+    if (!canvas || !ctx) return;
+    const { width, height } = canvas;
+    ctx.clearRect(0, 0, width, height);
+    const midY = height / 2;
+    const centerX = width / 2;
+    const ringGap = 54;
+    const barCount = 14;
+    const step = (centerX - ringGap - 12) / barCount;
+    const pattern = [0.75, 0.55, 0.9, 0.45, 0.7, 0.95, 0.5, 0.8, 0.4, 0.65, 0.35, 0.5, 0.3, 0.22];
+    for (let i = 0; i < barCount; i += 1) {
+      const barH = 7 + (pattern[i] || 0.2) * 28;
+      const offset = ringGap + i * step;
+      const barW = Math.max(3, step * 0.46);
+      ctx.fillStyle = i % 3 === 0 ? '#c084fc' : '#8b5cf6';
+      ctx.globalAlpha = 0.3 + (1 - i / barCount) * 0.45;
+      ctx.beginPath();
+      ctx.roundRect(centerX + offset, midY - barH, barW, barH * 2, 3);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.roundRect(centerX - offset - barW, midY - barH, barW, barH * 2, 3);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
   }
 
   renderSensorTelemetry({ beta = 0, gamma = 0, alpha = 0, label = 'NEUTRAL', holdActive = false } = {}) {

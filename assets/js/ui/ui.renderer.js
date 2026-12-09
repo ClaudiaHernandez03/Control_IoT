@@ -1225,8 +1225,8 @@ export class UiRenderer {
     });
 
     if (this.elInputArbitratorStatus) {
-      this.elInputArbitratorStatus.hidden = !status.message;
-      this.elInputArbitratorStatus.textContent = safeString(status.message, '');
+      this.elInputArbitratorStatus.hidden = true;
+      this.elInputArbitratorStatus.textContent = '';
     }
     if (this.elBtnConfirmVoice) {
       this.elBtnConfirmVoice.hidden = !status.pendingVoiceCommand;
