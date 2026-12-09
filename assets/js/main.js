@@ -20,7 +20,8 @@ import { MonitoringController } from './controllers/monitoring.controller.js';
 import { AdminController } from './controllers/admin.controller.js';
 import { UiRenderer } from './ui/ui.renderer.js';
 import { DigitalTwinController } from './twin/digital.twin.controller.js';
-import { InputArbitrator } from './controllers/input.arbitrator.js';
+import { InputArbitrator, INPUT_SOURCES } from './controllers/input.arbitrator.js';
+import { UnifiedVoiceModality } from './modalities/voice.alexa.modality.js';
 
 const AUTH_SESSION_STORAGE_KEY = 'control_iot_auth_session_v1';
 
@@ -143,7 +144,18 @@ class ExcavatorControlApp {
       onStatusLog: (msg, level) => this.ui.appendTwinEventLog(msg, level)
     });
 
-    // 7B. Árbitro de las 4 Modalidades de Entrada (Joystick, Giroscopio, Voz, Gestos)
+    // 7B. Modalidad Voz tipo Alexa + Árbitro de las 4 Modalidades de Entrada
+    this.voiceModality = new UnifiedVoiceModality({
+      onCommand: (code, label) => this.dispatchControlAction(code, INPUT_SOURCES.VOICE, label),
+      onStop: (reason) => {
+        this.digitalTwin.triggerEmergencyStop(reason);
+        if (this.digitalTwin.isRealModeArmed()) {
+          this.commandDispatcher.executeStop({ source: 'VOICE', reason });
+        }
+      },
+      onUiUpdate: (u) => this.renderVoiceUi(u)
+    });
+
     this.inputArbitrator = new InputArbitrator({
       onCommand: (code, source, label) => this.dispatchControlAction(code, source, label),
       onStop: (reason) => {
@@ -427,6 +439,18 @@ class ExcavatorControlApp {
       if (this.digitalTwin.isRealModeArmed()) {
         await this.demoController.cancelActiveDemo();
       }
+    });
+
+    document.getElementById('btn-voice-mic')?.addEventListener('click', async () => {
+      await this.voiceModality.toggle();
+    });
+
+    document.getElementById('btn-voice-stop')?.addEventListener('click', () => {
+      this.digitalTwin.triggerEmergencyStop('BOTÓN DETENER (VOZ)');
+      if (this.digitalTwin.isRealModeArmed()) {
+        this.commandDispatcher.executeStop({ source: 'VOICE', reason: 'BOTÓN DETENER (VOZ)' });
+      }
+      this.renderVoiceUi({ command: null, status: 'Detenido · Di "Excavadora"…' });
     });
 
     const btnConfirmVoice = document.getElementById('btn-confirm-voice');
@@ -1028,31 +1052,93 @@ class ExcavatorControlApp {
   }
 
   handleControlModalitySwitch(nextSource) {
+    if (nextSource !== INPUT_SOURCES.VOICE) {
+      this.voiceModality?.stop();
+    }
+
     const joyDeck = document.getElementById('control-joystick-deck');
     const sensorDeck = document.getElementById('control-sensors-deck');
+    const voiceDeck = document.getElementById('control-voice-deck');
     const twinBox = document.getElementById('twin-mini-stage-box');
     const hostJoy = document.getElementById('twin-host-joystick');
     const hostSensors = document.getElementById('twin-host-sensors');
+    const hostVoice = document.getElementById('twin-host-voice');
 
-    const isSensors = nextSource === 'GYRO';
-    if (joyDeck) joyDeck.hidden = isSensors;
+    const isSensors = nextSource === INPUT_SOURCES.GYRO;
+    const isVoice = nextSource === INPUT_SOURCES.VOICE;
+    if (joyDeck) joyDeck.hidden = isSensors || isVoice;
     if (sensorDeck) sensorDeck.hidden = !isSensors;
+    if (voiceDeck) voiceDeck.hidden = !isVoice;
 
     if (twinBox) {
       if (isSensors && hostSensors) {
         hostSensors.appendChild(twinBox);
-        // Sincronizar opciones del selector DEMO en Sensores con el principal
         const mainDemoSel = document.getElementById('demo-select');
         const sensorDemoSel = document.getElementById('sensor-demo-select');
         if (mainDemoSel && sensorDemoSel) {
           sensorDemoSel.innerHTML = mainDemoSel.innerHTML;
           sensorDemoSel.value = mainDemoSel.value;
         }
-      } else if (!isSensors && hostJoy) {
+      } else if (isVoice && hostVoice) {
+        hostVoice.appendChild(twinBox);
+      } else if (hostJoy) {
         hostJoy.appendChild(twinBox);
       }
       if (this.activeView === 'control') {
         requestAnimationFrame(() => this.digitalTwin.mountToSlot('mini'));
+      }
+    }
+  }
+
+  renderVoiceUi({ state, status, transcript, command, waveform, rms } = {}) {
+    const pillEl = document.getElementById('voice-status-pill');
+    const micBtn = document.getElementById('btn-voice-mic');
+    if (pillEl && status) {
+      pillEl.textContent = status;
+      pillEl.className =
+        state === 'awake'
+          ? 'badge rounded-pill text-bg-success px-3 py-2'
+          : state === 'moving'
+          ? 'badge rounded-pill text-bg-warning px-3 py-2'
+          : state === 'error'
+          ? 'badge rounded-pill text-bg-danger px-3 py-2'
+          : 'badge rounded-pill text-bg-dark border border-success px-3 py-2';
+    }
+    if (micBtn && state) {
+      micBtn.style.borderColor =
+        state === 'awake' ? '#22c55e' : state === 'moving' ? '#fbbf24' : state === 'listening' ? '#c084fc' : '#a855f7';
+    }
+    if (transcript !== undefined) {
+      const tEl = document.getElementById('voice-transcript-text');
+      if (tEl) tEl.textContent = transcript ? `"${transcript}"` : '—';
+    }
+    if (command !== undefined) {
+      const cmdEl = document.getElementById('voice-cmd-pill');
+      if (cmdEl) {
+        if (command) {
+          cmdEl.textContent = `✔ ${command.label} (#${command.code === 0 ? 13 : command.code})`;
+          cmdEl.className = 'badge rounded-pill text-bg-success px-3 py-2 fs-6';
+        } else {
+          cmdEl.textContent = 'Sin orden activa';
+          cmdEl.className = 'badge rounded-pill text-bg-secondary px-3 py-2 fs-6';
+        }
+      }
+    }
+    if (waveform) {
+      const canvas = document.getElementById('voice-wave-canvas');
+      const ctx = canvas?.getContext('2d');
+      if (canvas && ctx) {
+        const { width, height } = canvas;
+        ctx.clearRect(0, 0, width, height);
+        const midY = height / 2;
+        const bars = 18;
+        const step = width / bars;
+        for (let i = 0; i < bars; i += 1) {
+          const norm = Math.abs((waveform[Math.floor((i / bars) * waveform.length)] - 128) / 128);
+          const h = Math.max(4, Math.min(midY - 6, norm * 160 + (rms || 0) * 320));
+          ctx.fillStyle = (rms || 0) > 0.008 ? '#fbbf24' : '#c084fc';
+          ctx.fillRect(i * step + 4, midY - h, Math.max(3, step - 8), h * 2);
+        }
       }
     }
   }

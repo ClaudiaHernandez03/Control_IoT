@@ -46,13 +46,15 @@ export class InputArbitrator {
     onStop,
     onStatusChange = null,
     onSourceSwitch = null,
-    onGyroTelemetry = null
+    onGyroTelemetry = null,
+    useUnifiedVoice = true
   }) {
     this.onCommand = onCommand;
     this.onStop = onStop;
     this.onStatusChange = onStatusChange;
     this.onSourceSwitch = onSourceSwitch;
     this.onGyroTelemetry = onGyroTelemetry;
+    this.useUnifiedVoice = Boolean(useUnifiedVoice);
 
     this.activeSource = INPUT_SOURCES.JOYSTICK;
     this.pendingVoiceCommand = null;
@@ -88,6 +90,10 @@ export class InputArbitrator {
     if (nextSource === INPUT_SOURCES.GYRO) {
       await this.#enableGyro();
     } else if (nextSource === INPUT_SOURCES.VOICE) {
+      if (this.useUnifiedVoice) {
+        this.#emitStatus('Voz tipo Alexa lista · Toca el micrófono y di "Excavadora"');
+        return;
+      }
       this.#enableVoice();
     }
 

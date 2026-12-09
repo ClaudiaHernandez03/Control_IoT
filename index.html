@@ -721,6 +721,57 @@
           </div>
         </section>
       </div>
+
+      <!-- MODALIDAD VOZ (5.3): MICRÓFONO ALEXA + GEMELO 3D + ORDEN INTERPRETADA (SIN SCROLL) -->
+      <div id="control-voice-deck" class="d-flex flex-column gap-2 my-1" hidden>
+        <div class="row g-2 align-items-stretch">
+          <!-- Izquierda: Micrófono y onda de audio en vivo -->
+          <div class="col-12 col-lg-5">
+            <section class="joy-panel-card h-100 d-flex flex-column align-items-center justify-content-center p-2 p-md-3" aria-label="Control por Voz">
+              <div class="position-relative d-grid w-100 mb-2" style="height:130px;place-items:center;">
+                <canvas id="voice-wave-canvas" width="360" height="120" class="w-100 h-100 position-absolute top-0 start-0"></canvas>
+                <button
+                  type="button"
+                  id="btn-voice-mic"
+                  class="btn rounded-circle position-relative"
+                  style="z-index:2;width:82px;height:82px;background:radial-gradient(circle,#24173c,#0d101b);border:3px solid #a855f7;color:#fff;font-size:2rem;box-shadow:0 0 28px rgba(168,85,247,0.45);"
+                  aria-label="Activar o pausar micrófono tipo Alexa"
+                >
+                  <i class="bi bi-mic-fill" aria-hidden="true"></i>
+                </button>
+              </div>
+              <span id="voice-status-pill" class="badge rounded-pill text-bg-dark border border-success px-3 py-2">
+                Micrófono listo · Toca y di «Excavadora»
+              </span>
+            </section>
+          </div>
+
+          <!-- Derecha: Gemelo Digital 3D en Vivo -->
+          <div class="col-12 col-lg-7">
+            <section class="joy-panel-card h-100 d-flex flex-column p-2 p-md-3" aria-label="Gemelo 3D en modo Voz">
+              <div id="twin-host-voice" class="flex-grow-1 d-flex flex-column" style="min-height: 195px;"></div>
+            </section>
+          </div>
+        </div>
+
+        <!-- Barra inferior única: Orden Interpretada + DETENER -->
+        <section class="joy-panel-card p-2" aria-label="Orden Interpretada por IA">
+          <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+            <div class="d-flex align-items-center gap-2 min-w-0 flex-grow-1">
+              <span class="fw-semibold text-light text-nowrap">
+                <i class="bi bi-magic text-warning me-1" aria-hidden="true"></i>Orden Interpretada
+              </span>
+              <span id="voice-cmd-pill" class="badge rounded-pill text-bg-secondary px-3 py-2 fs-6">
+                Sin orden activa
+              </span>
+              <span id="voice-transcript-text" class="small text-secondary text-truncate">—</span>
+            </div>
+            <button type="button" id="btn-voice-stop" class="btn btn-sm btn-danger px-4 py-2 fw-bold">
+              <i class="bi bi-stop-fill me-1" aria-hidden="true"></i>DETENER
+            </button>
+          </div>
+        </section>
+      </div>
     </div>
 
     <!-- ===================================================================== -->
@@ -1470,6 +1521,6 @@
   </div>
 
   <!-- Punto de entrada modular ES6 -->
-  <script type="module" src="./assets/js/main.js?v=20261209-8"></script>
+  <script type="module" src="./assets/js/main.js?v=20261209-9"></script>
 </body>
 </html>
