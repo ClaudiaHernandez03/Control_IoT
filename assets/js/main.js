@@ -20,8 +20,8 @@ import { MonitoringController } from './controllers/monitoring.controller.js';
 import { AdminController } from './controllers/admin.controller.js';
 import { UiRenderer } from './ui/ui.renderer.js';
 import { DigitalTwinController } from './twin/digital.twin.controller.js';
-import { InputArbitrator, INPUT_SOURCES } from './controllers/input.arbitrator.js?v=20261209-11';
-import { UnifiedVoiceModality } from './modalities/voice.alexa.modality.js?v=20261209-11';
+import { InputArbitrator, INPUT_SOURCES } from './controllers/input.arbitrator.js?v=20261209-12';
+import { UnifiedVoiceModality } from './modalities/voice.alexa.modality.js?v=20261209-12';
 
 const AUTH_SESSION_STORAGE_KEY = 'control_iot_auth_session_v1';
 
@@ -998,7 +998,9 @@ class ExcavatorControlApp {
       return;
     }
     if (!this.digitalTwin.isRealModeArmed()) {
-      this.digitalTwin.applyLocalDemoCommand(code, label);
+      this.digitalTwin.applyLocalDemoCommand(code, label, {
+        continuous: Boolean(meta?.continuous)
+      });
       return;
     }
     this.commandDispatcher.dispatchCommand(code, source);

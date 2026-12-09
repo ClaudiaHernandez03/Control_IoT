@@ -299,7 +299,7 @@ export class DigitalTwinController {
   /**
    * Ejecuta un comando únicamente en el simulador local (MODO DEMO predeterminado, sin tráfico físico).
    */
-  applyLocalDemoCommand(code, label = null) {
+  applyLocalDemoCommand(code, label = null, { continuous = false } = {}) {
     if (this.operationalState.realArmed) return;
     this.operationalState.mode = TWIN_MODES.DEMO;
     this.operationalState.safetyLocked = false;
@@ -308,7 +308,11 @@ export class DigitalTwinController {
     this.operationalState.lastOrigin = 'Simulador DEMO';
     this.operationalState.safetyMessage = 'Modo DEMO local · Sin peticiones físicas';
     this.sync.commandStage = 'SIMULACIÓN LOCAL (DEMO)';
-    this.motion.applyCommand(code, { mode: 'DEMO', durationMs: 1400 });
+    this.motion.applyCommand(code, {
+      mode: 'DEMO',
+      durationMs: 1400,
+      continuous: Boolean(continuous)
+    });
     this.#emitTelemetry(true);
   }
 
@@ -346,9 +350,11 @@ export class DigitalTwinController {
       this.operationalState.lastCommandCode = Number.isFinite(codigo) ? codigo : null;
       this.operationalState.lastOrigin = wsEvent.origen || 'WSS';
       this.operationalState.safetyMessage = 'Movimiento reportado por WSS (Pose estimada)';
+      const isContinuousMove = wsEvent.mantener_activo === true || (Number.isFinite(codigo) && codigo >= 1 && codigo <= 8 && !wsEvent.duracion_ms);
       this.motion.applyCommand(Number.isFinite(codigo) ? codigo : null, {
         mode: 'REAL',
-        continuous: wsEvent.mantener_activo === true
+        durationMs: Number(wsEvent.duracion_ms) || undefined,
+        continuous: isContinuousMove
       });
       this.onStatusLog?.(`[WSS REAL] ${this.operationalState.lastCommandName} (#${codigo})`, 'info');
       this.#emitTelemetry(true);

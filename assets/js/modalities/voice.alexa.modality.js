@@ -413,7 +413,10 @@ export class UnifiedVoiceModality {
       this.phase = 'wake';
       this.onUiUpdate?.({ state: 'listening', status: 'Detenido · Di "Excavadora"…', transcript, command: cmdInfo });
     } else {
-      this.onCommand?.(cmdInfo.code, cmdInfo.label, { demoNumber: cmdInfo.demoNumber ?? null });
+      this.onCommand?.(cmdInfo.code, cmdInfo.label, {
+        demoNumber: cmdInfo.demoNumber ?? null,
+        continuous: Boolean(cmdInfo.continuous)
+      });
       this.phase = cmdInfo.continuous ? 'moving' : 'wake';
       this.onUiUpdate?.({
         state: cmdInfo.continuous ? 'moving' : 'listening',
