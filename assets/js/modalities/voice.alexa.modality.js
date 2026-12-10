@@ -116,6 +116,7 @@ export class UnifiedVoiceModality {
     this.zeroFrames = 0;
     this.retriedRawAudio = false;
     this.abortController = null;
+    this.fastStopRec = null;
   }
 
   async toggle() {
@@ -172,6 +173,7 @@ export class UnifiedVoiceModality {
     this.active = false;
     this.paused = false;
     this.phase = 'wake';
+    this.#stopFastStopListener();
     this.abortController?.abort();
     this.abortController = null;
     if (this.rafId) cancelAnimationFrame(this.rafId);
@@ -257,7 +259,10 @@ export class UnifiedVoiceModality {
     }
     const elapsed = now - this.captureStartedAt;
     const silenceElapsed = now - this.lastSpeechAt;
-    if ((elapsed >= 550 && silenceElapsed >= 800) || elapsed >= 4500) {
+    const minDuration = this.phase === 'moving' ? 320 : 420;
+    const maxSilence = this.phase === 'moving' ? 360 : 480;
+    const maxDuration = this.phase === 'moving' ? 2400 : 3500;
+    if ((elapsed >= minDuration && silenceElapsed >= maxSilence) || elapsed >= maxDuration) {
       if (this.recorder && this.recorder.state !== 'inactive') {
         try { this.recorder.stop(); } catch {}
       }
@@ -294,7 +299,7 @@ export class UnifiedVoiceModality {
       this.chunks = [];
       this.isCapturing = false;
 
-      if (!this.active || this.paused || chunksCopy.length === 0 || durationMs < 350) return;
+      if (!this.active || this.paused || chunksCopy.length === 0 || durationMs < 240) return;
 
       const blob = new Blob(chunksCopy, { type: mimeType });
       if (blob.size === 0 || blob.size > 2 * 1024 * 1024) return;
@@ -303,7 +308,7 @@ export class UnifiedVoiceModality {
       await this.#handleUtterance(blob, mimeType, durationMs);
     });
 
-    this.recorder.start(200);
+    this.recorder.start(100);
   }
 
   async #handleUtterance(blob, mimeType, durationMs) {
@@ -366,11 +371,7 @@ export class UnifiedVoiceModality {
 
     if (this.phase === 'moving') {
       if (DIRECT_STOP_REGEX.test(norm) || payload?.codigo === 'DETENER') {
-        this.onStop?.('VOZ_DETENER');
-        this.phase = 'wake';
-        this.onUiUpdate?.({ state: 'listening', status: 'Detenido · Di "Excavadora"…', transcript, command: null });
-        await speakVoicePhrase('Detenido');
-        if (this.active) this.paused = false;
+        this.#triggerEmergencyVoiceStop(transcript);
         return;
       }
 
@@ -409,9 +410,11 @@ export class UnifiedVoiceModality {
 
   async #executeCommand(cmdInfo, transcript) {
     if (cmdInfo.code === 0) {
+      this.#stopFastStopListener();
       this.onStop?.('VOZ_DETENER');
       this.phase = 'wake';
       this.onUiUpdate?.({ state: 'listening', status: 'Detenido · Di "Excavadora"…', transcript, command: cmdInfo });
+      await speakVoicePhrase(cmdInfo.spoken);
     } else {
       this.onCommand?.(cmdInfo.code, cmdInfo.label, {
         demoNumber: cmdInfo.demoNumber ?? null,
@@ -424,8 +427,81 @@ export class UnifiedVoiceModality {
         transcript,
         command: cmdInfo
       });
+      if (cmdInfo.continuous) {
+        this.#startFastStopListener();
+        // No bloquear la escucha mientras habla para poder decir "Para" al instante
+        speakVoicePhrase(cmdInfo.spoken);
+      } else {
+        this.#stopFastStopListener();
+        await speakVoicePhrase(cmdInfo.spoken);
+      }
     }
-    await speakVoicePhrase(cmdInfo.spoken);
     if (this.active) this.paused = false;
+  }
+
+  #triggerEmergencyVoiceStop(transcript = 'Detener') {
+    this.#stopFastStopListener();
+    this.abortController?.abort();
+    if (this.recorder && this.recorder.state !== 'inactive') {
+      try { this.recorder.stop(); } catch {}
+    }
+    this.onStop?.('VOZ_DETENER_RAPIDO');
+    this.phase = 'wake';
+    this.onUiUpdate?.({
+      state: 'listening',
+      status: 'Detenido · Di "Excavadora"…',
+      transcript,
+      command: null
+    });
+    speakVoicePhrase('Detenido');
+    if (this.active) this.paused = false;
+  }
+
+  #startFastStopListener() {
+    if (this.fastStopRec || !this.active) return;
+    const SpeechRec = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
+    if (!SpeechRec) return;
+
+    try {
+      const rec = new SpeechRec();
+      rec.lang = 'es-MX';
+      rec.continuous = true;
+      rec.interimResults = true;
+      rec.onresult = (event) => {
+        if (!this.active || this.phase !== 'moving') return;
+        for (let i = event.resultIndex; i < event.results.length; i += 1) {
+          const text = event.results[i]?.[0]?.transcript || '';
+          const norm = normalizeSpeech(text);
+          if (DIRECT_STOP_REGEX.test(norm)) {
+            this.#triggerEmergencyVoiceStop(text.trim());
+            return;
+          }
+        }
+      };
+      rec.onerror = () => {};
+      rec.onend = () => {
+        if (this.fastStopRec === rec) {
+          this.fastStopRec = null;
+          if (this.active && this.phase === 'moving') {
+            this.#startFastStopListener();
+          }
+        }
+      };
+      this.fastStopRec = rec;
+      rec.start();
+    } catch {
+      this.fastStopRec = null;
+    }
+  }
+
+  #stopFastStopListener() {
+    if (!this.fastStopRec) return;
+    const rec = this.fastStopRec;
+    this.fastStopRec = null;
+    try {
+      rec.onresult = null;
+      rec.onend = null;
+      rec.abort();
+    } catch {}
   }
 }
