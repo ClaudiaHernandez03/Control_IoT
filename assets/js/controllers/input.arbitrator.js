@@ -64,6 +64,9 @@ export class InputArbitrator {
     this.lastGyroCode = null;
     this.sensorHoldActive = false;
     this.gyroBaseline = { beta: 0, gamma: 0, alpha: 0, calibrated: false };
+    this.rawOrientation = { beta: 0, gamma: 0 };
+    this.gravityBase = null;
+    this.hasRealLinearAccel = false;
     this.lastShakeAt = 0;
     this.speechRecognition = null;
   }
@@ -176,6 +179,7 @@ export class InputArbitrator {
       const rawBeta = Number(evt.beta ?? 0);
       const rawGamma = Number(evt.gamma ?? 0);
       const rawAlpha = Number(evt.alpha ?? 0);
+      this.rawOrientation = { beta: rawBeta, gamma: rawGamma };
       if (!this.gyroBaseline.calibrated) {
         this.gyroBaseline = { beta: rawBeta, gamma: rawGamma, alpha: rawAlpha, calibrated: true };
       }
@@ -217,6 +221,7 @@ export class InputArbitrator {
       });
 
       if (!this.sensorHoldActive) return;
+      if (Date.now() - this.lastShakeAt < 900) return;
 
       if (code === this.lastGyroCode) return;
       this.lastGyroCode = code;
@@ -228,21 +233,55 @@ export class InputArbitrator {
       }
     };
 
-    // Sacudida vertical del brazo con SHAKE_SIGN = -1 (arriba -> #5, abajo -> #6)
+    // Sacudida vertical del brazo (misma lógica de practica-5-2-sensores-iot: umbral 1.8 m/s², SHAKE_SIGN = -1)
     this.motionHandler = (evt) => {
       if (this.activeSource !== INPUT_SOURCES.GYRO || !this.sensorHoldActive) return;
-      const az = Number(evt.acceleration?.z ?? 0);
-      const now = Date.now();
-      if (Math.abs(az) < 5.0 || now - this.lastShakeAt < 650) return;
 
-      const signed = az * -1; // SHAKE_SIGN = -1
+      const rad = Math.PI / 180;
+      const b = (this.rawOrientation?.beta || 0) * rad;
+      const g = (this.rawOrientation?.gamma || 0) * rad;
+      const ux = -Math.cos(b) * Math.sin(g);
+      const uy = Math.sin(b);
+      const uz = Math.cos(b) * Math.cos(g);
+
+      const lin = evt.acceleration;
+      const inc = evt.accelerationIncludingGravity;
+      const linFinite = lin && Number.isFinite(lin.x) && Number.isFinite(lin.y) && Number.isFinite(lin.z);
+      const incFinite = inc && Number.isFinite(inc.x) && Number.isFinite(inc.y) && Number.isFinite(inc.z);
+
+      if (linFinite && (Math.abs(lin.x) > 0.05 || Math.abs(lin.y) > 0.05 || Math.abs(lin.z) > 0.05)) {
+        this.hasRealLinearAccel = true;
+      }
+
+      let worldVertical = 0;
+      if (linFinite && (this.hasRealLinearAccel || !incFinite)) {
+        worldVertical = lin.x * ux + lin.y * uy + lin.z * uz;
+      } else if (incFinite) {
+        const dot = inc.x * ux + inc.y * uy + inc.z * uz;
+        if (this.gravityBase === null) {
+          this.gravityBase = dot;
+        } else if (Math.abs(dot - this.gravityBase) < 2.5) {
+          this.gravityBase = 0.95 * this.gravityBase + 0.05 * dot;
+        }
+        const s = this.gravityBase >= 0 ? 1 : -1;
+        const gMag = Math.abs(this.gravityBase) || 9.81;
+        worldVertical = s * dot - gMag;
+      } else {
+        return;
+      }
+
+      const now = Date.now();
+      if (Math.abs(worldVertical) < 1.8 || now - this.lastShakeAt < 1100) return;
+
+      const signed = worldVertical * -1; // SHAKE_SIGN = -1
       this.lastShakeAt = now;
+      this.lastGyroCode = null;
       if (signed > 0) {
         this.onCommand?.(5, INPUT_SOURCES.GYRO, 'Mover brazo arriba (Sensor)');
-        this.onGyroTelemetry?.({ beta: 0, gamma: 0, alpha: 0, code: 5, label: 'Mover brazo arriba (#5)', holdActive: true });
+        this.onGyroTelemetry?.({ beta: this.rawOrientation.beta, gamma: this.rawOrientation.gamma, alpha: 0, code: 5, label: 'Mover brazo arriba (#5)', holdActive: true });
       } else {
         this.onCommand?.(6, INPUT_SOURCES.GYRO, 'Mover brazo abajo (Sensor)');
-        this.onGyroTelemetry?.({ beta: 0, gamma: 0, alpha: 0, code: 6, label: 'Mover brazo abajo (#6)', holdActive: true });
+        this.onGyroTelemetry?.({ beta: this.rawOrientation.beta, gamma: this.rawOrientation.gamma, alpha: 0, code: 6, label: 'Mover brazo abajo (#6)', holdActive: true });
       }
     };
 

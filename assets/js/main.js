@@ -20,7 +20,7 @@ import { MonitoringController } from './controllers/monitoring.controller.js';
 import { AdminController } from './controllers/admin.controller.js';
 import { UiRenderer } from './ui/ui.renderer.js';
 import { DigitalTwinController } from './twin/digital.twin.controller.js';
-import { InputArbitrator, INPUT_SOURCES } from './controllers/input.arbitrator.js?v=20261209-16';
+import { InputArbitrator, INPUT_SOURCES } from './controllers/input.arbitrator.js?v=20261209-17';
 import { UnifiedVoiceModality } from './modalities/voice.alexa.modality.js?v=20261209-16';
 import { GesturesModality } from './modalities/gestures.modality.js?v=20261209-16';
 
