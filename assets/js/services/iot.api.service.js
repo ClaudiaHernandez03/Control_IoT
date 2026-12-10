@@ -148,7 +148,7 @@ export class IotApiService {
     const validVehicleId = toPositiveInteger(vehicleId) || APP_CONFIG.VEHICLE_ID;
     const payload = {
       origen: String(origen || APP_CONFIG.COMMAND_ORIGIN).slice(0, 30),
-      esperar_confirmacion_ms: 120
+      esperar_confirmacion_ms: 1200
     };
     return this.client.post(APP_CONFIG.ENDPOINTS.VEHICULO_DETENER(validVehicleId), payload);
   }
